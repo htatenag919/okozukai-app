@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>おこづかい帳アプリ 画面一覧</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --text: #1f2933;
+    --sub: #5b6672;
+    --line: #d5dae0;
+    --accent: #2f7d6d;
+    --accent-soft: #e2f1ee;
+    --warn: #b45309;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif;
+    line-height: 1.6;
+  }
+  main { max-width: 1040px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 32px 0 12px; border-left: 4px solid var(--accent); padding-left: 10px; }
+  .meta { color: var(--sub); font-size: 13px; margin: 0 0 16px; }
+  .note { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; font-size: 14px; }
+  .note b { color: var(--warn); }
+
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #eef1f4; white-space: nowrap; }
+  td.id { font-weight: 600; white-space: nowrap; }
+  .table-wrap { overflow-x: auto; }
+
+  .screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+  .screen { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .screen h3 { margin: 0 0 2px; font-size: 15px; }
+  .screen .req { color: var(--sub); font-size: 12px; margin: 0 0 10px; }
+
+  /* 画面イメージ（簡易ワイヤーフレーム） */
+  .phone {
+    width: 100%; aspect-ratio: 9 / 16; max-height: 420px;
+    border: 2px solid #8a949e; border-radius: 16px; background: #fff;
+    display: flex; flex-direction: column; overflow: hidden; position: relative;
+    font-size: 12px;
+  }
+  .bar { background: var(--accent); color: #fff; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; }
+  .body { padding: 10px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .field { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; color: var(--sub); }
+  .btn { background: var(--accent); color: #fff; text-align: center; border-radius: 6px; padding: 7px; }
+  .btn.danger { background: #b42318; }
+  .link { color: var(--accent); text-align: center; text-decoration: underline; }
+  .row { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 5px 0; }
+  .row small { color: var(--sub); }
+  .total { font-size: 15px; font-weight: 700; text-align: center; }
+  .month { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { border: 1px solid var(--line); border-radius: 12px; padding: 2px 8px; }
+  .chip.on { background: var(--accent-soft); border-color: var(--accent); }
+  .tabs { display: flex; border-top: 1px solid var(--line); }
+  .tabs div { flex: 1; text-align: center; padding: 7px 0; color: var(--sub); }
+  .tabs .on { color: var(--accent); font-weight: 700; border-top: 2px solid var(--accent); margin-top: -1px; }
+  .fab { position: absolute; right: 12px; bottom: 46px; width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 22px; display: grid; place-items: center; }
+  .center { margin: auto; text-align: center; color: var(--sub); }
+  .donut {
+    width: 120px; height: 120px; border-radius: 50%; margin: 6px auto;
+    background: conic-gradient(#2f7d6d 0 55%, #e0a030 55% 73%, #4a78c2 73% 100%);
+    -webkit-mask: radial-gradient(circle 32px, transparent 98%, #000 100%);
+            mask: radial-gradient(circle 32px, transparent 98%, #000 100%);
+  }
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>おこづかい帳アプリ 画面一覧</h1>
+  <p class="meta">たたき台 v0.1 ／ 2026-12-06 ／ 元の書類: <code>docs/02_basic_design/basic_design.md</code> の 2章</p>
+  <p class="note"><b>未確定</b>：画面の構成は基本設計の 【要確認】Q1・Q2・Q7 の回答で変わることがあります。画面イメージは雰囲気を伝えるための簡易な図で、色や配置は詳細設計で決めます。</p>
+
+  <h2>1. 画面一覧</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>画面ID</th><th>画面名</th><th>役割</th><th>主な操作</th><th>対応する要件</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="id">S-01</td><td>起動画面</td><td>ログイン済みかを調べて、行き先を決める（一瞬だけ表示）</td><td>なし（自動で移る）</td><td>FR-AUTH-05</td></tr>
+        <tr><td class="id">S-02</td><td>ログイン画面</td><td>メールとパスワードでログイン</td><td>ログイン、新規登録へ</td><td>FR-AUTH-02、FR-AUTH-03</td></tr>
+        <tr><td class="id">S-03</td><td>新規登録画面</td><td>メールとパスワードで登録</td><td>登録、ログインへ戻る</td><td>FR-AUTH-01</td></tr>
+        <tr><td class="id">S-04</td><td>一覧画面</td><td>選んだ月の支出一覧と合計。月の切り替え</td><td>前月/翌月、＋（新規）、行タップ（編集）、ログアウト</td><td>FR-LIST-01〜04、FR-AUTH-04</td></tr>
+        <tr><td class="id">S-05</td><td>支出入力画面</td><td>支出の新規登録と編集（同じ画面を使い回す）</td><td>保存、削除（編集時のみ）</td><td>FR-EXP-01〜04</td></tr>
+        <tr><td class="id">S-06</td><td>集計画面</td><td>選んだ月のカテゴリ別円グラフ。月の切り替え</td><td>前月/翌月</td><td>FR-SUM-01〜04</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>2. 画面イメージ</h2>
+  <div class="screens">
+
+    <section class="screen">
+      <h3>S-01 起動画面</h3>
+      <p class="req">FR-AUTH-05</p>
+      <div class="phone">
+        <div class="center"><b style="font-size:16px;color:#2f7d6d">おこづかい帳</b><br>読み込み中…</div>
+      </div>
+    </section>
+
+    <section class="screen">
+      <h3>S-02 ログイン画面</h3>
+      <p class="req">FR-AUTH-02、FR-AUTH-03</p>
+      <div class="phone">
+        <div class="bar">ログイン</div>
+        <div class="body">
+          <div class="field">メールアドレス</div>
+          <div class="field">パスワード</div>
+          <div style="color:#b42318">※ 失敗時：エラーメッセージを表示</div>
+          <div class="btn">ログイン</div>
+          <div class="link">新規登録はこちら</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen">
+      <h3>S-03 新規登録画面</h3>
+      <p class="req">FR-AUTH-01</p>
+      <div class="phone">
+        <div class="bar">新規登録</div>
+        <div class="body">
+          <div class="field">メールアドレス</div>
+          <div class="field">パスワード</div>
+          <div class="btn">登録</div>
+          <div class="link">ログインに戻る</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen">
+      <h3>S-04 一覧画面</h3>
+      <p class="req">FR-LIST-01〜04、FR-AUTH-04</p>
+      <div class="phone">
+        <div class="bar"><span>おこづかい帳</span><span>⋮ ログアウト</span></div>
+        <div class="body">
+          <div class="month"><span>◀</span><span>2026年12月</span><span>▶</span></div>
+          <div class="total">合計 12,800円</div>
+          <div class="row"><span>12/05 食費 <small>ランチ</small></span><span>850円</span></div>
+          <div class="row"><span>12/03 交通</span><span>3,500円</span></div>
+          <div class="row"><span>12/01 日用品 <small>洗剤</small></span><span>2,300円</span></div>
+          <div class="note" style="font-size:11px">0件のとき：「まだ記録がありません」</div>
+        </div>
+        <div class="fab">＋</div>
+        <div class="tabs"><div class="on">一覧</div><div>集計</div></div>
+      </div>
+    </section>
+
+    <section class="screen">
+      <h3>S-05 支出入力画面</h3>
+      <p class="req">FR-EXP-01〜04</p>
+      <div class="phone">
+        <div class="bar"><span>◀ 支出を入力</span></div>
+        <div class="body">
+          <div class="field">金額（1〜999,999円）</div>
+          <div class="chips"><span class="chip on">食費</span><span class="chip">日用品</span><span class="chip">交通</span><span class="chip">趣味</span><span class="chip">その他</span></div>
+          <div class="field">日付（初期値：今日）</div>
+          <div class="field">メモ（任意・50文字まで）</div>
+          <div class="btn">保存</div>
+          <div class="btn danger">削除（編集時のみ）</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen">
+      <h3>S-06 集計画面</h3>
+      <p class="req">FR-SUM-01〜04</p>
+      <div class="phone">
+        <div class="bar">集計</div>
+        <div class="body">
+          <div class="month"><span>◀</span><span>2026年12月</span><span>▶</span></div>
+          <div class="donut"></div>
+          <div class="legend">
+            <span><i class="dot" style="background:#2f7d6d"></i>食費 55%</span>
+            <span><i class="dot" style="background:#e0a030"></i>日用品 18%</span>
+            <span><i class="dot" style="background:#4a78c2"></i>交通 27%</span>
+          </div>
+          <div class="note" style="font-size:11px">支出がない月：「データがありません」</div>
+        </div>
+        <div class="tabs"><div>一覧</div><div class="on">集計</div></div>
+      </div>
+    </section>
+
+  </div>
+
+  <h2>3. 画面の移り方</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>今の画面</th><th>きっかけ</th><th>移る先</th></tr></thead>
+      <tbody>
+        <tr><td>S-01 起動</td><td>ログイン済み</td><td>S-04 一覧</td></tr>
+        <tr><td>S-01 起動</td><td>未ログイン</td><td>S-02 ログイン</td></tr>
+        <tr><td>S-02 ログイン</td><td>ログイン成功</td><td>S-04 一覧</td></tr>
+        <tr><td>S-02 ログイン</td><td>「新規登録はこちら」</td><td>S-03 新規登録</td></tr>
+        <tr><td>S-03 新規登録</td><td>登録成功</td><td>S-04 一覧</td></tr>
+        <tr><td>S-03 新規登録</td><td>「ログインに戻る」</td><td>S-02 ログイン</td></tr>
+        <tr><td>S-04 一覧 ⇔ S-06 集計</td><td>下のタブ</td><td>たがいに切り替え</td></tr>
+        <tr><td>S-04 一覧</td><td>＋ボタン／行をタップ</td><td>S-05 支出入力（新規／編集）</td></tr>
+        <tr><td>S-05 支出入力</td><td>保存・削除・戻る</td><td>S-04 一覧</td></tr>
+        <tr><td>S-04 一覧</td><td>ログアウト</td><td>S-02 ログイン</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>
