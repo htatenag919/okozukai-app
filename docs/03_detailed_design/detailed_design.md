@@ -93,7 +93,7 @@ api/
 
 | 項目 | おすすめ | 理由 |
 |---|---|---|
-| 状態管理（D1） | **Riverpod**（`flutter_riverpod`） | 「状態」と「通信」の分け方が、1.1 の3層と合う。モックへの差し替えもしやすい。**会社のプロジェクトで使っているものがあれば、そちらに合わせる** |
+| 状態管理（D1・**決定**） | **Riverpod**（`flutter_riverpod`） | 「状態」と「通信」の分け方が、1.1 の3層と合う。モックへの差し替えもしやすい。ゆきさんが「おすすめの Riverpod に合わせる」と決めた（2026-12-06） |
 | 円グラフ（D2） | **`fl_chart`** | 円グラフ（PieChart）が標準でできて、よく使われている |
 | 画面遷移（D3） | **標準の Navigator** | 画面が6つだけ。ログイン状態で最初の画面を切り替える方式（5.1）なので、`go_router` は大げさ |
 | API 通信 | `http` | 通信は GET が1つだけ |
@@ -450,10 +450,18 @@ service cloud.firestore {
 ### 見る方法
 GitHub 上では PlantUML の図は表示されない（コードのまま見える）。次のどちらかで見る。
 
-1. **VS Code の拡張「PlantUML」を使う**（おすすめ）: `.puml` を開いて、`Alt+D`（Mac は `Option+D`）でプレビュー。手元に Java と PlantUML が必要
-2. コマンドで画像にする: `plantuml -tsvg docs/03_detailed_design/uml/*.puml`
+1. **VS Code の拡張「PlantUML」（jebbs.plantuml）を使う**（おすすめ）: `.puml` を開いて、`Option+D` でプレビュー。ゆきさんの Mac に入っている
+2. コマンドで画像にする（Java が `PATH` に入っていないため、場所を指定する）:
+   ```
+   PATH="/opt/homebrew/bin:$PATH" /opt/homebrew/opt/openjdk/bin/java -Djava.awt.headless=true \
+     -jar ~/.vscode/extensions/jebbs.plantuml-2.18.1/plantuml.jar -tsvg -o <出力先> docs/03_detailed_design/uml/*.puml
+   ```
+   拡張のバージョンを上げると、`jar` の場所（フォルダ名）が変わる
 
-手元に Java と PlantUML を入れるかは【要確認】D9。この書類を書いた時点では、手元に入っていないため、**図の文法チェックはまだしていない**。入れたあとに、変換エラーがないか確かめて、直す。
+### 文法チェックの結果（2026-12-06）
+上のコマンド（PlantUML 1.2024.3、OpenJDK 27、Graphviz）で、4つの図を SVG と PNG に変換した。**変換エラーはなかった。** 画像を開いて、見た目も確かめた。
+- `class_app.puml`: 要件番号のメモ（`note`）を、右に長く広がって読みにくかったので、クラスの中の「要件:」の行に変えた
+- `seq_summary.puml`、`seq_expense_create.puml`、`class_api.puml`: そのまま
 
 ---
 
@@ -529,7 +537,7 @@ GitHub 上では PlantUML の図は表示されない（コードのまま見え
 | Flutter | 3.47.7（stable） | 使える |
 | Xcode | 26.6 | 最新の Firebase Apple SDK が求める 26.2 以上を満たしている |
 | FlutterFire の iOS 最低バージョン | 調べた情報では 15 未満（古い資料のため、公式ページで再確認が必要） | iOS 15 以上（基本設計 Q6）で足りる見込み。環境構築のときに確かめる |
-| Java / PlantUML | 入っていない | 図の文法チェックができていない（【要確認】D9） |
+| Java / PlantUML | OpenJDK 27 と Graphviz は Homebrew で、PlantUML は VS Code の拡張に入っている。ただし `java` と `plantuml` は `PATH` に入っていない | 図の変換に使える（9章のコマンド）。D9 は対応不要 |
 | Node.js | v24.14.0 | 集計 API の開発に使える |
 
 ---
@@ -538,7 +546,7 @@ GitHub 上では PlantUML の図は表示されない（コードのまま見え
 
 | # | 確認事項 | おすすめ | 理由 |
 |---|---|---|---|
-| D1 | 状態管理のライブラリ | **Riverpod**（会社で使っているものがあれば、それ） | 3層の分け方と合い、テストでモックにしやすい |
+| D1 | 状態管理のライブラリ | **決定: Riverpod** | 3層の分け方と合い、テストでモックにしやすい |
 | D2 | 円グラフのライブラリ | **`fl_chart`** | 円グラフが標準でできて、実績が多い |
 | D3 | 画面遷移 | **標準の Navigator** | 画面が6つだけ。`go_router` は大げさ |
 | D4 | パスワードの条件 | **6文字以上だけ**（Firebase の既定） | 練習用の個人アプリ。条件を増やすと、テストと文言が増える |
@@ -546,7 +554,7 @@ GitHub 上では PlantUML の図は表示されない（コードのまま見え
 | D6 | API のエラー本文の形 | **`{"error": {"code", "message"}}`** | よくある形で、コードで分岐しやすい |
 | D7 | ID トークン検証のライブラリ | **`jose`** | Workers で動き、公開鍵のキャッシュも任せられる |
 | D8 | 設定の渡し方 | **アプリは `--dart-define`、API は `wrangler.toml` の `[vars]`** | 秘密でない値を、コードに直接書かないため |
-| D9 | PlantUML を手元で動かせるように、Java と PlantUML を Homebrew で入れてよいか | **入れる**（`brew install plantuml`。Java と Graphviz も一緒に入る） | 図の文法チェックと、SVG の出力ができる。**Mac の環境を変える作業なので、確認する** |
+| D9 | PlantUML を手元で動かせるように、Java と PlantUML を入れてよいか | **解決済み（入れる必要なし）** | ゆきさんの Mac に、すでに入っていた（VS Code の拡張、Homebrew の OpenJDK と Graphviz）。環境は変えていない |
 | D10 | 一覧の更新方式 | **Firestore のスナップショット（変更の自動通知）** | 保存・削除のあとに、取り直しの処理を書かなくてよい |
 
 ## 14. 持ち越し・次の工程で決めること
@@ -560,3 +568,4 @@ GitHub 上では PlantUML の図は表示されない（コードのまま見え
 | 版 | 日付 | 内容 |
 |---|---|---|
 | v0.1 | 2026-12-06 | たたき台作成。PlantUML の図（クラス図2、シーケンス図2）を追加 |
+| v0.1 | 2026-12-06 | D1（状態管理は Riverpod）を決定、D9（PlantUML）を解決済みに。図を変換して文法チェックを実施。`class_app.puml` の要件メモをクラスの中に移動。D2〜D8、D10 は未回答 |

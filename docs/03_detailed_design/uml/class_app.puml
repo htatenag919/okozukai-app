@@ -4,6 +4,9 @@ title Flutter アプリ クラス図（詳細設計 v0.1・おすすめ案: Rive
 skinparam classAttributeIconSize 0
 skinparam shadowing false
 skinparam packageStyle rectangle
+skinparam nodesep 30
+skinparam ranksep 60
+top to bottom direction
 
 package "ui（画面）  app/lib/ui/" #E3F2FD {
   class SplashPage <<S-01>> {
@@ -42,11 +45,13 @@ package "ui（画面）  app/lib/ui/" #E3F2FD {
 
 package "state（状態・処理）  app/lib/state/" #E8F5E9 {
   class AuthController <<AsyncNotifier>> {
+    ..要件: FR-AUTH-01〜04..
     + signIn(email, password)
     + signUp(email, password)
     + signOut()
   }
   class authStateProvider <<StreamProvider>> {
+    ..要件: FR-AUTH-05..
     ログイン中のユーザー(User?)
   }
   class SelectedMonthNotifier <<Notifier>> {
@@ -55,16 +60,20 @@ package "state（状態・処理）  app/lib/state/" #E8F5E9 {
     + next()
   }
   class expenseListProvider <<StreamProvider>> {
+    ..要件: FR-LIST-01,04..
     選んだ月の支出一覧
   }
   class monthTotalProvider <<Provider>> {
+    ..要件: FR-LIST-02..
     選んだ月の合計
   }
   class ExpenseFormController <<AsyncNotifier>> {
+    ..要件: FR-EXP-01,03,04,05..
     + save(draft)
     + delete(id)
   }
   class summaryProvider <<FutureProvider>> {
+    ..要件: FR-SUM-01〜04..
     選んだ月のカテゴリ別合計
   }
 }
@@ -75,6 +84,7 @@ package "validation（入力チェック）  app/lib/validation/" #FFF8E1 {
     + validatePassword(value) : String?
   }
   class ExpenseValidator {
+    ..要件: FR-EXP-02..
     + validateAmount(text) : String?
     + validateCategory(category) : String?
     + validateDate(date, today) : String?
@@ -96,6 +106,7 @@ package "data（データ取得）  app/lib/data/" #FCE4EC {
     + delete(uid, id)
   }
   class SummaryApiClient {
+    ..要件: FR-SUM-04..
     + fetchSummary(month) : Future<Summary>
   }
   class AuthFailure {
@@ -198,13 +209,5 @@ SelectedMonthNotifier --> YearMonth
 ExpenseRepository ..> Expense
 SummaryApiClient ..> Summary
 
-note right of AuthController : FR-AUTH-01〜04
-note right of authStateProvider : FR-AUTH-05\n再起動してもログイン状態が続く
-note right of ExpenseFormController : FR-EXP-01, 03, 04, 05
-note right of ExpenseValidator : FR-EXP-02
-note right of expenseListProvider : FR-LIST-01, 04
-note right of monthTotalProvider : FR-LIST-02
-note right of summaryProvider : FR-SUM-01〜04
-note right of SummaryApiClient : FR-SUM-04
 
 @enduml
