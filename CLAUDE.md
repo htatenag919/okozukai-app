@@ -30,9 +30,9 @@ okozukai-app/
 ├── CLAUDE.md                  このファイル
 ├── README.md                  概要と動かし方
 ├── docs/
-│   ├── 01_requirements.md     要件定義
-│   ├── 02_basic_design.md     基本設計
-│   ├── 03_detailed_design.md  詳細設計
+│   ├── 01_requirements/       要件定義（requirements.md）
+│   ├── 02_basic_design/       基本設計（basic_design.md、screen_list.html）
+│   ├── 03_detailed_design/    詳細設計（detailed_design.md）
 │   └── 04_test/               テスト仕様と結果
 ├── app/                       Flutter アプリ（パッケージ名 okozukai_app）
 └── api/                       集計API

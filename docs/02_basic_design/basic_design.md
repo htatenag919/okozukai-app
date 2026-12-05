@@ -2,7 +2,7 @@
 
 - 作成日: 2026-12-06
 - 状態: **たたき台（未確定）**。「【要確認】」の項目はゆきさんが決める
-- 元になる書類: `docs/01_requirements.md`（v0.2、タグ `v0.2-requirements`）
+- 元になる書類: `docs/01_requirements/requirements.md`（v0.2、タグ `v0.2-requirements`）
 - 基本設計とは: 要件を「どんな画面・データ・仕組みで実現するか」に落とす工程。細かい項目名や処理手順は、次の詳細設計で決める
 
 ---
@@ -52,7 +52,7 @@ flowchart LR
 | S-05 | 支出入力画面 | 支出の新規登録と編集（同じ画面を使い回す）。編集時は削除ボタンも表示 | FR-EXP-01〜04 |
 | S-06 | 集計画面 | 選んだ月のカテゴリ別円グラフ。月の切り替え | FR-SUM-01〜04 |
 
-画面イメージつきの一覧は、別ファイル `docs/02_screen_list.html` にもある（ブラウザで開いて見る）。
+画面イメージつきの一覧は、同じフォルダの `screen_list.html` にもある（ブラウザで開いて見る）。
 
 ### 2.2 画面遷移
 
@@ -279,3 +279,4 @@ Firebase のプロジェクト ID は、Workers の環境変数で渡す。秘�
 |---|---|---|
 | v0.1 | 2026-12-06 | たたき台作成 |
 | v0.1 | 2026-12-06 | PR レビューを受けて、画面一覧の HTML 版（`docs/02_screen_list.html`）を追加。2.1 の表は残した |
+| v0.1 | 2026-12-06 | PR レビューを受けて、書類ごとのフォルダに移動（`docs/02_basic_design.md` → `docs/02_basic_design/basic_design.md`、`docs/02_screen_list.html` → `docs/02_basic_design/screen_list.html`）。内容の変更なし |
