@@ -15,7 +15,7 @@
 - ファイルを消す、git の履歴を書き換える、外部サービスの設定を変える前は、必ず確認を取る
 
 ## 技術の前提（変えるときは相談する）
-- アプリ: Flutter（`app/`）。対象は Android
+- アプリ: Flutter（`app/`）。対象は Android 8.0 以上と iOS シミュレータ（iPhone 実機は対象外）
 - 認証: Firebase Authentication（メール/パスワードのみ）
 - データ: Cloud Firestore。`users/{uid}/expenses/{id}` に {amount, category, date, memo}
 - 集計API: Cloudflare Workers + Hono + TypeScript（`api/`）。`GET /summary?month=YYYY-MM`
