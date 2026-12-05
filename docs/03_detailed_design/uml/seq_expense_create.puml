@@ -1,0 +1,47 @@
+@startuml seq_expense_create
+title シーケンス図: 支出の登録（FR-EXP-01、FR-EXP-02、FR-EXP-05、FR-LIST-01〜02）
+
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+
+actor ユーザー as User
+participant ExpenseFormPage
+participant ExpenseValidator
+participant ExpenseFormController
+participant ExpenseRepository
+participant "Firestore\n(SDK)" as Fs
+participant expenseListProvider
+participant ExpenseListPage
+
+User -> ExpenseFormPage : 金額・カテゴリ・日付・メモを入力して「保存」
+ExpenseFormPage -> ExpenseValidator : validateAmount / validateCategory\nvalidateDate / validateMemo
+ExpenseValidator --> ExpenseFormPage : エラー文言（なければ null）
+
+alt 入力にエラーがある（FR-EXP-02）
+  ExpenseFormPage -> User : 項目の近くにエラーを表示\n保存しない
+else すべて正しい
+  ExpenseFormPage -> ExpenseFormController : save(draft)
+  note right of ExpenseFormController : NFR-UX-01\n保存中はボタンを無効にして\nローディング表示
+  ExpenseFormController -> ExpenseRepository : add(uid, expense)
+  ExpenseRepository -> Fs : users/{uid}/expenses に追加\n{amount, category, date, memo}
+  note right of Fs : NFR-SEC-01\nセキュリティルールで本人かつ\n値の範囲をチェック
+
+  alt 保存に失敗（通信エラー・ルール違反）
+    Fs --> ExpenseRepository : エラー
+    ExpenseRepository --> ExpenseFormController : 例外
+    ExpenseFormController --> ExpenseFormPage : エラー状態
+    ExpenseFormPage -> User : エラーメッセージ（画面は残る）（NFR-UX-02）
+  else 保存できた
+    Fs --> ExpenseRepository : 成功
+    ExpenseRepository --> ExpenseFormController : 完了
+    ExpenseFormController --> ExpenseFormPage : 成功
+    ExpenseFormPage -> ExpenseListPage : 画面を閉じて一覧に戻る
+    Fs -> expenseListProvider : スナップショットの更新を通知（選んだ月の分）
+    expenseListProvider --> ExpenseListPage : 新しい一覧
+    ExpenseListPage -> User : 一覧と合計に反映（FR-EXP-01、FR-LIST-02）
+  end
+end
+
+note over Fs, ExpenseListPage : FR-EXP-05\nFirestore に保存されるので、アプリを開き直しても残る
+
+@enduml
