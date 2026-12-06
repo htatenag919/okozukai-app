@@ -1,5 +1,5 @@
 @startuml class_api
-title 集計API クラス図（詳細設計 v0.1・Hono + TypeScript）
+title 集計API クラス図（詳細設計 v0.3・Hono + TypeScript）
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -12,7 +12,8 @@ package "api/src/" #E3F2FD {
   }
   class "auth.ts" as AuthModule <<module>> {
     + authMiddleware(c, next)
-    + verifyIdToken(token, projectId) : Promise<AuthUser>
+    + verifyIdToken(token, projectId, keySet) : Promise<AuthUser>
+    + googleKeySet : 本番用の公開鍵（createRemoteJWKSet）
   }
   class "month.ts" as MonthModule <<module>> {
     + parseMonth(raw) : YearMonth | null
@@ -106,7 +107,7 @@ Summary *-- CategoryTotal
 CategoryTotal --> CategoryKey
 ExpenseRecord --> CategoryKey
 
-note right of AuthModule : FR-API-02\nNFR-SEC-04（秘密鍵を持たない）
+note right of AuthModule : FR-API-02\nNFR-SEC-04（秘密鍵を持たない）\n公開鍵は引数で渡す（テストではテスト用の鍵）
 note right of MonthModule : FR-API-03
 note right of FirestoreModule : FR-API-04\nセキュリティルールで本人限定
 note right of SummaryModule : FR-API-01

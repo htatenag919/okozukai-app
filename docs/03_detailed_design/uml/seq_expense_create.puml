@@ -1,5 +1,5 @@
 @startuml seq_expense_create
-title シーケンス図: 支出の登録（FR-EXP-01、FR-EXP-02、FR-EXP-05、FR-LIST-01〜02）
+title シーケンス図: 支出の登録（FR-EXP-01、02、05、FR-LIST-01〜02、NFR-UX-02）・詳細設計 v0.3
 
 skinparam shadowing false
 skinparam sequenceMessageAlign left
@@ -9,7 +9,8 @@ participant ExpenseFormPage
 participant ExpenseValidator
 participant ExpenseFormController
 participant ExpenseRepository
-participant "Firestore\n(SDK)" as Fs
+participant "Firestore SDK\n（端末の中）" as Sdk
+participant "Firestore\n（サーバー）" as Server
 participant expenseListProvider
 participant ExpenseListPage
 
@@ -21,27 +22,37 @@ alt 入力にエラーがある（FR-EXP-02）
   ExpenseFormPage -> User : 項目の近くにエラーを表示\n保存しない
 else すべて正しい
   ExpenseFormPage -> ExpenseFormController : save(draft)
-  note right of ExpenseFormController : NFR-UX-01\n保存中はボタンを無効にして\nローディング表示
   ExpenseFormController -> ExpenseRepository : add(uid, expense)
-  ExpenseRepository -> Fs : users/{uid}/expenses に追加\n{amount, category, date, memo}
-  note right of Fs : NFR-SEC-01\nセキュリティルールで本人かつ\n値の範囲をチェック
+  ExpenseRepository -> Sdk : collection.doc() で ID を作る
+  ExpenseRepository -> Sdk : set(data)\n（Future は待たない: unawaited）
+  note right of Sdk : 端末の中に書き込んで\n送信待ちの列に入れる\n（詳細設計 5.9）
+  ExpenseRepository --> ExpenseFormController : すぐに戻る\n（失敗したときの処理だけ付けておく）
+  ExpenseFormController --> ExpenseFormPage : 完了
+  ExpenseFormPage -> ExpenseListPage : 画面を閉じて一覧に戻る
+  Sdk -> expenseListProvider : スナップショット（端末の中の変更）\nisPending = true
+  expenseListProvider --> ExpenseListPage : 新しい一覧
+  ExpenseListPage -> User : 一覧と合計に反映、「未送信」の印\n（FR-EXP-01、FR-LIST-02）
 
-  alt 保存に失敗（通信エラー・ルール違反）
-    Fs --> ExpenseRepository : エラー
-    ExpenseRepository --> ExpenseFormController : 例外
-    ExpenseFormController --> ExpenseFormPage : エラー状態
-    ExpenseFormPage -> User : エラーメッセージ（画面は残る）（NFR-UX-02）
-  else 保存できた
-    Fs --> ExpenseRepository : 成功
-    ExpenseRepository --> ExpenseFormController : 完了
-    ExpenseFormController --> ExpenseFormPage : 成功
-    ExpenseFormPage -> ExpenseListPage : 画面を閉じて一覧に戻る
-    Fs -> expenseListProvider : スナップショットの更新を通知（選んだ月の分）
-    expenseListProvider --> ExpenseListPage : 新しい一覧
-    ExpenseListPage -> User : 一覧と合計に反映（FR-EXP-01、FR-LIST-02）
+  alt 通信がある
+    Sdk -> Server : すぐに送信
+  else 通信がない（機内モードなど）
+    note over Sdk : 送信待ちのまま。エラーにはしない\n（NFR-UX-02、OUT-07）
+    Sdk -> Server : 通信が戻ったら、自動で送信
+  end
+
+  alt サーバーが受け付けた
+    Server --> Sdk : OK
+    Sdk -> expenseListProvider : スナップショット\nisPending = false
+    expenseListProvider --> ExpenseListPage : 「未送信」の印が消える
+  else サーバーが拒否した（ルール違反など。ふつうは起きない）
+    Server --> Sdk : 拒否
+    Sdk -> expenseListProvider : 端末の中の変更を取り消す
+    expenseListProvider --> ExpenseListPage : 一覧から消える
+    Sdk --> ExpenseFormController : set() の Future が失敗\n（付けておいた処理が動く）
+    ExpenseFormController -> User : SnackBar「保存できなかった支出があります」\n（NFR-UX-02）
   end
 end
 
-note over Fs, ExpenseListPage : FR-EXP-05\nFirestore に保存されるので、アプリを開き直しても残る
+note over Sdk, ExpenseListPage : FR-EXP-05\nサーバーに保存されるので、アプリを開き直しても残る\n送信前でも、端末の中に残っていれば表示され、次に開いたときに送られる
 
 @enduml

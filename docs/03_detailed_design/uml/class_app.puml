@@ -1,5 +1,5 @@
 @startuml class_app
-title Flutter アプリ クラス図（詳細設計 v0.1・おすすめ案: Riverpod）
+title Flutter アプリ クラス図（詳細設計 v0.3・Riverpod）
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -23,6 +23,7 @@ package "ui（画面）  app/lib/ui/" #E3F2FD {
   }
   class HomeShell {
     - selectedTab : int
+    - onTabSelected(index)
   }
   class ExpenseListPage <<S-04>> {
     - onTapAdd()
@@ -134,6 +135,7 @@ package "models（データの型）  app/lib/models/" #F3E5F5 {
     + category : Category
     + date : DateTime
     + memo : String
+    + isPending : bool
     + toFirestore() : Map
     + fromFirestore(doc) : Expense
   }
@@ -192,6 +194,10 @@ monthTotalProvider ..> expenseListProvider
 ExpenseFormController ..> ExpenseRepository
 summaryProvider ..> SummaryApiClient
 summaryProvider ..> SelectedMonthNotifier
+HomeShell ..> summaryProvider : 集計タブで取り直す
+expenseListProvider ..> authStateProvider : uid
+ExpenseFormController ..> authStateProvider : uid
+SelectedMonthNotifier ..> authStateProvider : ユーザーが変わったら作り直す
 
 ' --- データ取得 → 外部 ---
 AuthRepository ..> FirebaseAuthSdk
