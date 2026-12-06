@@ -1,5 +1,5 @@
 @startuml flow_expense_add
-title 【予定】一覧を表示して、支出を1件追加すると、一覧が自動で変わる（A-05〜A-12 でできる）
+title 【予定】一覧を表示して、支出を1件追加すると、一覧が自動で変わる（A-03〜A-12 でできる）
 
 skinparam shadowing false
 skinparam sequenceMessageAlign left
