@@ -1,0 +1,115 @@
+@startuml class_api
+title 集計API クラス図（詳細設計 v0.3・Hono + TypeScript）
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+package "api/src/" #E3F2FD {
+  class "index.ts" as IndexModule <<module>> {
+    + app : Hono
+    GET /summary?month=YYYY-MM
+  }
+  class "auth.ts" as AuthModule <<module>> {
+    + authMiddleware(c, next)
+    + verifyIdToken(token, projectId, keySet) : Promise<AuthUser>
+    + googleKeySet : 本番用の公開鍵（createRemoteJWKSet）
+  }
+  class "month.ts" as MonthModule <<module>> {
+    + parseMonth(raw) : YearMonth | null
+    + monthRange(month) : DateRange
+  }
+  class "firestore.ts" as FirestoreModule <<module>> {
+    + fetchMonthlyExpenses(projectId, uid, idToken, range) : Promise<ExpenseRecord[]>
+  }
+  class "summary.ts" as SummaryModule <<module>> {
+    + aggregate(month, records) : Summary
+  }
+  class "errors.ts" as ErrorsModule <<module>> {
+    + ApiError
+    + toErrorResponse(error)
+  }
+}
+
+package "api/src/types.ts（型）" #F3E5F5 {
+  class Env <<type>> {
+    + FIREBASE_PROJECT_ID : string
+  }
+  class AuthUser <<type>> {
+    + uid : string
+    + idToken : string
+  }
+  class YearMonth <<type>> {
+    + year : number
+    + month : number
+  }
+  class DateRange <<type>> {
+    + start : string
+    + endExclusive : string
+  }
+  class ExpenseRecord <<type>> {
+    + amount : number
+    + category : CategoryKey
+  }
+  class CategoryTotal <<type>> {
+    + category : CategoryKey
+    + amount : number
+  }
+  class Summary <<type>> {
+    + month : string
+    + total : number
+    + byCategory : CategoryTotal[]
+  }
+  class ErrorBody <<type>> {
+    + error.code : ErrorCode
+    + error.message : string
+  }
+  enum CategoryKey {
+    food
+    daily
+    transport
+    hobby
+    other
+  }
+  enum ErrorCode {
+    UNAUTHORIZED
+    INVALID_MONTH
+    UPSTREAM_ERROR
+    INTERNAL
+  }
+}
+
+package "外部" #EEEEEE {
+  class "Google の公開鍵（JWKS）" as Jwks <<外部>>
+  class "Firestore REST API" as FirestoreRest <<外部>>
+}
+
+IndexModule ..> AuthModule : 1. 認証
+IndexModule ..> MonthModule : 2. month 検証
+IndexModule ..> FirestoreModule : 3. 取得
+IndexModule ..> SummaryModule : 4. 集計
+IndexModule ..> ErrorsModule : エラー変換
+IndexModule ..> Env
+
+AuthModule ..> Jwks : 署名の確認
+AuthModule ..> AuthUser
+AuthModule ..> ErrorsModule : 無効なら 401
+MonthModule ..> YearMonth
+MonthModule ..> DateRange
+FirestoreModule ..> FirestoreRest : 本人の ID トークンで runQuery
+FirestoreModule ..> ExpenseRecord
+FirestoreModule ..> ErrorsModule : 失敗なら 502
+SummaryModule ..> Summary
+SummaryModule ..> ExpenseRecord
+ErrorsModule ..> ErrorBody
+ErrorBody --> ErrorCode
+Summary *-- CategoryTotal
+CategoryTotal --> CategoryKey
+ExpenseRecord --> CategoryKey
+
+note right of AuthModule : FR-API-02\nNFR-SEC-04（秘密鍵を持たない）\n公開鍵は引数で渡す（テストではテスト用の鍵）
+note right of MonthModule : FR-API-03
+note right of FirestoreModule : FR-API-04\nセキュリティルールで本人限定
+note right of SummaryModule : FR-API-01
+
+@enduml

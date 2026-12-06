@@ -1,0 +1,219 @@
+@startuml class_app
+title Flutter アプリ クラス図（詳細設計 v0.3・Riverpod）
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam nodesep 30
+skinparam ranksep 60
+top to bottom direction
+
+package "ui（画面）  app/lib/ui/" #E3F2FD {
+  class SplashPage <<S-01>> {
+  }
+  class LoginPage <<S-02>> {
+    - emailController
+    - passwordController
+    - onLoginPressed()
+  }
+  class SignUpPage <<S-03>> {
+    - emailController
+    - passwordController
+    - onSignUpPressed()
+  }
+  class HomeShell {
+    - selectedTab : int
+    - onTabSelected(index)
+  }
+  class ExpenseListPage <<S-04>> {
+    - onTapAdd()
+    - onTapRow(expense)
+    - onTapLogout()
+  }
+  class ExpenseFormPage <<S-05>> {
+    - editing : Expense?
+    - onSavePressed()
+    - onDeletePressed()
+  }
+  class SummaryPage <<S-06>> {
+  }
+  class MonthSelector <<共通部品>> {
+    + month : YearMonth
+    + onPrevious()
+    + onNext()
+  }
+}
+
+package "state（状態・処理）  app/lib/state/" #E8F5E9 {
+  class AuthController <<AsyncNotifier>> {
+    ..要件: FR-AUTH-01〜04..
+    + signIn(email, password)
+    + signUp(email, password)
+    + signOut()
+  }
+  class authStateProvider <<StreamProvider>> {
+    ..要件: FR-AUTH-05..
+    ログイン中のユーザー(User?)
+  }
+  class SelectedMonthNotifier <<Notifier>> {
+    + state : YearMonth
+    + previous()
+    + next()
+  }
+  class expenseListProvider <<StreamProvider>> {
+    ..要件: FR-LIST-01,04..
+    選んだ月の支出一覧
+  }
+  class monthTotalProvider <<Provider>> {
+    ..要件: FR-LIST-02..
+    選んだ月の合計
+  }
+  class ExpenseFormController <<AsyncNotifier>> {
+    ..要件: FR-EXP-01,03,04,05..
+    + save(draft)
+    + delete(id)
+  }
+  class summaryProvider <<FutureProvider>> {
+    ..要件: FR-SUM-01〜04..
+    選んだ月のカテゴリ別合計
+  }
+}
+
+package "validation（入力チェック）  app/lib/validation/" #FFF8E1 {
+  class AuthValidator {
+    + validateEmail(value) : String?
+    + validatePassword(value) : String?
+  }
+  class ExpenseValidator {
+    ..要件: FR-EXP-02..
+    + validateAmount(text) : String?
+    + validateCategory(category) : String?
+    + validateDate(date, today) : String?
+    + validateMemo(text) : String?
+  }
+}
+
+package "data（データ取得）  app/lib/data/" #FCE4EC {
+  class AuthRepository {
+    + authStateChanges() : Stream<User?>
+    + signIn(email, password)
+    + signUp(email, password)
+    + signOut()
+  }
+  class ExpenseRepository {
+    + watchMonth(uid, month) : Stream<List<Expense>>
+    + add(uid, expense)
+    + update(uid, expense)
+    + delete(uid, id)
+  }
+  class SummaryApiClient {
+    ..要件: FR-SUM-04..
+    + fetchSummary(month) : Future<Summary>
+  }
+  class AuthFailure {
+    + message : String
+  }
+  class ApiFailure {
+    + message : String
+    + statusCode : int?
+  }
+}
+
+package "models（データの型）  app/lib/models/" #F3E5F5 {
+  enum Category {
+    food
+    daily
+    transport
+    hobby
+    other
+    + label : String
+    + key : String
+  }
+  class Expense {
+    + id : String?
+    + amount : int
+    + category : Category
+    + date : DateTime
+    + memo : String
+    + isPending : bool
+    + toFirestore() : Map
+    + fromFirestore(doc) : Expense
+  }
+  class YearMonth {
+    + year : int
+    + month : int
+    + previous() : YearMonth
+    + next() : YearMonth
+    + startDate() : String
+    + endDateExclusive() : String
+    + toString() : String
+  }
+  class Summary {
+    + month : String
+    + total : int
+    + byCategory : List<CategoryTotal>
+  }
+  class CategoryTotal {
+    + category : Category
+    + amount : int
+  }
+}
+
+package "外部サービス" #EEEEEE {
+  class "FirebaseAuth" as FirebaseAuthSdk <<SDK>>
+  class "FirebaseFirestore" as FirestoreSdk <<SDK>>
+  class "集計API" as SummaryApi <<Cloudflare Workers>>
+}
+
+' --- 画面 → 状態 ---
+SplashPage ..> authStateProvider
+LoginPage ..> AuthController
+LoginPage ..> AuthValidator
+SignUpPage ..> AuthController
+SignUpPage ..> AuthValidator
+HomeShell *-- ExpenseListPage
+HomeShell *-- SummaryPage
+ExpenseListPage ..> expenseListProvider
+ExpenseListPage ..> monthTotalProvider
+ExpenseListPage ..> SelectedMonthNotifier
+ExpenseListPage ..> AuthController
+ExpenseListPage --> ExpenseFormPage : 新規 / 編集
+ExpenseListPage o-- MonthSelector
+SummaryPage ..> summaryProvider
+SummaryPage ..> SelectedMonthNotifier
+SummaryPage o-- MonthSelector
+ExpenseFormPage ..> ExpenseFormController
+ExpenseFormPage ..> ExpenseValidator
+
+' --- 状態 → データ取得 ---
+AuthController ..> AuthRepository
+authStateProvider ..> AuthRepository
+expenseListProvider ..> ExpenseRepository
+expenseListProvider ..> SelectedMonthNotifier
+monthTotalProvider ..> expenseListProvider
+ExpenseFormController ..> ExpenseRepository
+summaryProvider ..> SummaryApiClient
+summaryProvider ..> SelectedMonthNotifier
+HomeShell ..> summaryProvider : 集計タブで取り直す
+expenseListProvider ..> authStateProvider : uid
+ExpenseFormController ..> authStateProvider : uid
+SelectedMonthNotifier ..> authStateProvider : ユーザーが変わったら作り直す
+
+' --- データ取得 → 外部 ---
+AuthRepository ..> FirebaseAuthSdk
+AuthRepository ..> AuthFailure
+ExpenseRepository ..> FirestoreSdk
+SummaryApiClient ..> FirebaseAuthSdk : ID トークン取得
+SummaryApiClient ..> SummaryApi : GET /summary
+SummaryApiClient ..> ApiFailure
+
+' --- 型の関係 ---
+Expense --> Category
+Summary *-- CategoryTotal
+CategoryTotal --> Category
+SelectedMonthNotifier --> YearMonth
+ExpenseRepository ..> Expense
+SummaryApiClient ..> Summary
+
+
+@enduml

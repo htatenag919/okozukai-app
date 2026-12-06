@@ -1,0 +1,59 @@
+@startuml seq_summary
+title シーケンス図: 集計の表示（FR-SUM-01〜04、FR-API-01〜04）
+
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+
+actor ユーザー as User
+participant SummaryPage
+participant summaryProvider
+participant SummaryApiClient
+participant "FirebaseAuth\n(SDK)" as Auth
+participant "集計API\n(Hono)" as Api
+participant "Firestore\n(REST)" as Fs
+
+User -> SummaryPage : 「集計」タブを開く / 月を切り替える
+SummaryPage -> summaryProvider : watch（選んだ月）
+note right of SummaryPage : NFR-UX-01\n取得中はローディング表示
+summaryProvider -> SummaryApiClient : fetchSummary(month)
+SummaryApiClient -> Auth : currentUser.getIdToken()
+Auth --> SummaryApiClient : idToken
+
+SummaryApiClient -> Api : GET /summary?month=2026-12\nAuthorization: Bearer idToken
+
+Api -> Api : verifyIdToken（署名・期限・iss・aud）
+alt トークンがない / 無効（FR-API-02）
+  Api --> SummaryApiClient : 401 {error: UNAUTHORIZED}
+else トークンが有効
+  Api -> Api : parseMonth(month)
+  alt month の形式が不正（FR-API-03）
+    Api --> SummaryApiClient : 400 {error: INVALID_MONTH}
+  else month が正しい
+    Api -> Fs : runQuery users/{uid}/expenses\ndate >= 月初 かつ date < 翌月初\nAuthorization: Bearer idToken
+    note right of Fs : FR-API-04\nセキュリティルールで本人のデータだけ
+    alt Firestore の取得に失敗
+      Fs --> Api : エラー
+      Api --> SummaryApiClient : 502 {error: UPSTREAM_ERROR}
+    else 取得できた
+      Fs --> Api : documents
+      Api -> Api : aggregate（カテゴリ別に合計）
+      Api --> SummaryApiClient : 200 {month, total, byCategory}
+    end
+  end
+end
+
+alt 200
+  SummaryApiClient --> summaryProvider : Summary
+  summaryProvider --> SummaryPage : データあり
+  alt total が 0（FR-SUM-03）
+    SummaryPage -> User : 「データがありません」を表示
+  else total が 1 以上（FR-SUM-01）
+    SummaryPage -> User : 円グラフ（0 円のカテゴリは除く）
+  end
+else 400 / 401 / 502 / 通信エラー
+  SummaryApiClient --> summaryProvider : ApiFailure
+  summaryProvider --> SummaryPage : エラー
+  SummaryPage -> User : エラーメッセージと再読み込みボタン（NFR-UX-02）
+end
+
+@enduml
