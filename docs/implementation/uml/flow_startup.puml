@@ -1,0 +1,33 @@
+@startuml flow_startup
+title アプリを起動したとき、コードはこの順番で動く（A-01 時点の実際のコード）
+
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+skinparam defaultFontSize 13
+skinparam maxMessageSize 170
+skinparam participantPadding 8
+autonumber "<b>0</b>"
+
+participant "端末\n(Android / iOS)" as Os
+participant "main()\n<size:11>lib/main.dart</size>" as Main
+participant "runApp()\n<size:11>Flutter の関数</size>" as RunApp
+participant "ProviderScope\n<size:11>Riverpod</size>" as Scope
+participant "OkozukaiApp\n<size:11>lib/app.dart</size>" as App
+participant "MaterialApp\n<size:11>Flutter の部品</size>" as Material
+participant "Scaffold\n<size:11>Flutter の部品</size>" as Scaffold
+
+Os -> Main : アプリを起動すると、最初に main() が呼ばれる
+Main -> Main : 引数を先に作る\nProviderScope(child: OkozukaiApp())
+note right of Main : まだ画面は出ていない。\n「部品の設計図」を作っただけ
+Main -> RunApp : runApp( その設計図 )
+RunApp -> Scope : 画面の一番根っこに置く
+Scope -> App : 子として組み込む
+RunApp -> App : Flutter が build(context) を呼ぶ
+note right of App : build() は「この部品は、\nどんな見た目か」を返す関数。\nFlutter が必要なときに呼ぶ\n（自分で呼ばない）
+App --> Material : MaterialApp( title, theme, home ) を返す
+Material -> Scaffold : home に書いた Scaffold を\n画面として組み立てる
+Scaffold -> Scaffold : appBar: AppBar( Text('おこづかい帳') )\nbody: Center( Text('準備中') )
+Scaffold --> Os : 画面に描かれる\n（上に「おこづかい帳」、真ん中に「準備中」）
+
+note over Os, Scaffold : ここまでが起動。このあと、画面を操作するまで何も動かない。\n画面が変わるのは「状態が変わって、build() がもう一度呼ばれたとき」だけ
+@enduml
