@@ -63,6 +63,7 @@
       <li>1つの PR は<b>1つの目的だけ</b>。目安は、差分が300行以内（自動で作られるファイルは除く）</li>
       <li>PR を出したら<b>止まる</b>。ゆきさんがレビューして、マージしたら、次のブランチを作る（<code>main</code> を最新にしてから）</li>
       <li>PR には「何を作ったか」「読む順番」「動かし方」「対応する要件番号」を書く</li>
+      <li>A-05 以降の PR は、<b>その時点の画面を実際に動かして</b>確かめ、確かめた手順（エミュレータ / シミュレータで何を押したか）を PR に書く。A-01〜A-04 は、画面ではなく型・入力チェックなので、単体テストで確かめる</li>
       <li>Flutter は <code>flutter analyze</code> の警告なし、<code>dart format</code> 済み。TypeScript は <code>any</code> を使わない</li>
       <li>外部サービスの設定（<span class="tag-you">★</span>の行）は、実行前に必ず確認する</li>
     </ul>
@@ -87,7 +88,7 @@
       <tr><td class="no">A-02</td><td class="br"><code>feature/models</code></td><td>データの型: Category、Expense（<code>isPending</code> つき）、YearMonth、Summary、CategoryTotal ＋ 単体テスト</td><td>FR-EXP-05、FR-LIST-04、FR-SUM-02、FR-SUM-04</td><td class="st">未着手</td></tr>
       <tr><td class="no">A-03</td><td class="br"><code>feature/expense-validator</code></td><td>支出の入力チェック（ExpenseValidator）＋ 境界値のテスト（金額 0 / 1 / 999,999 / 1,000,000、メモ 50 / 51 文字、今日 / 明日）</td><td>FR-EXP-02</td><td class="st">未着手</td></tr>
       <tr><td class="no">A-04</td><td class="br"><code>feature/auth-validator</code></td><td>認証の入力チェック（AuthValidator）＋ テスト</td><td>FR-AUTH-01、02、03</td><td class="st">未着手</td></tr>
-      <tr><td class="no">A-05</td><td class="br"><code>feature/repositories-fake</code></td><td>AuthRepository、ExpenseRepository、SummaryApiClient の「約束」（interface）と、メモリ上の偽物。偽物は「未送信 → 送信済み」「サーバーに拒否」「通信の遅れ」を再現できる ＋ テスト</td><td>FR-EXP-05、NFR-UX-02</td><td class="st">未着手</td></tr>
+      <tr><td class="no">A-05</td><td class="br"><code>feature/repositories-fake</code></td><td>AuthRepository、ExpenseRepository、SummaryApiClient の「約束」（interface）と、メモリ上の偽物。偽物は「未送信 → 送信済み」「サーバーに拒否」「通信の遅れ」を再現できる ＋ テスト。<b>アプリは起動時にこの偽物を使い（<code>main.dart</code>）、サンプルの支出を数件入れて始まる</b>ので、A-07 以降の画面は、できた時点で動かして確かめられる</td><td>FR-EXP-05、NFR-UX-02</td><td class="st">未着手</td></tr>
       <tr><td class="no">A-06</td><td class="br"><code>feature/selected-month</code></td><td>選んだ月の状態（SelectedMonthNotifier）と、前月/翌月の部品（MonthSelector）＋ テスト</td><td>FR-LIST-04、FR-SUM-02</td><td class="st">未着手</td></tr>
       <tr><td class="no">A-07</td><td class="br"><code>feature/auth-flow</code></td><td>ログイン状態で最初の画面を切り替える（<code>app.dart</code>）と、S-01 起動画面</td><td>FR-AUTH-05</td><td class="st">未着手</td></tr>
       <tr><td class="no">A-08</td><td class="br"><code>feature/login-page</code></td><td>S-02 ログイン画面（偽物の認証。失敗時のメッセージ表示）</td><td>FR-AUTH-02、03</td><td class="st">未着手</td></tr>
@@ -184,6 +185,7 @@
     <thead><tr><th>版</th><th>日付</th><th>内容</th></tr></thead>
     <tbody>
       <tr><td>v0.1</td><td>2026-12-06</td><td>作成。Flutter の画面 → API → Firebase → 結合の順番、PR の分け方（29 PR）を記載</td></tr>
+      <tr><td>v0.1</td><td>2026-12-06</td><td>A-05 に「起動時は偽物を使い、サンプルの支出を入れて始まる」を追記。「A-05 以降の PR は動かして確かめる」ルールを追加</td></tr>
     </tbody>
   </table></div>
 </main>
