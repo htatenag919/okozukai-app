@@ -1,0 +1,41 @@
+@startuml flow_expense_add
+title 【予定】一覧を表示して、支出を1件追加すると、一覧が自動で変わる（A-05〜A-12 でできる）
+
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+skinparam defaultFontSize 13
+skinparam maxMessageSize 170
+skinparam participantPadding 8
+autonumber "<b>0</b>"
+
+actor "ユーザー" as User
+participant "ExpenseListPage\n<size:11>一覧の画面</size>" as List
+participant "expenseListProvider\n<size:11>一覧の状態</size>" as ListState
+participant "ExpenseRepository\n<size:11>データ取得（偽物）</size>" as Repo
+participant "ExpenseFormPage\n<size:11>入力の画面</size>" as Form
+
+== 一覧を表示する ==
+User -> List : 一覧画面を開く
+List -> List : build() が呼ばれる
+List -> ListState : ref.watch( expenseListProvider )\n「この状態を見ておく」
+ListState -> Repo : 選んだ月の支出をください
+Repo --> ListState : 支出のリスト（最初は空 or サンプル）
+ListState --> List : リストを渡す
+List --> User : 一覧が表示される
+
+== 支出を追加する ==
+User -> List : ＋ボタンを押す
+List -> Form : Navigator.push で入力画面を開く
+User -> Form : 金額などを入力して「保存」
+Form -> Form : 入力チェック（ExpenseValidator）
+Form -> Repo : add( 支出 )  ※状態を経由する（図では省略）
+Repo -> Repo : メモリ上のリストに1件足す
+
+== 一覧が自動で変わる ==
+Repo --> ListState : 「リストが変わった」と通知する
+ListState --> List : 新しいリストを渡す
+note right of List : ref.watch で見ているので、\nFlutter が build() をもう一度呼ぶ。\n自分で「画面を更新して」とは書かない
+List --> User : 追加した1件が一覧に出る
+
+note over User, Form : これが Riverpod の基本の形。\n「見ているデータが変わる → build() がもう一度呼ばれる → 画面が変わる」
+@enduml
