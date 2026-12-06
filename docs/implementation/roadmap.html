@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>おこづかい帳アプリ 実装の計画</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --text: #1f2933; --sub: #5b6672; --line: #d5dae0;
+    --a: #2f7d6d; --a-soft: #e2f1ee;
+    --b: #4a78c2; --b-soft: #e4ecf8;
+    --c: #c9871f; --c-soft: #fbf0dc;
+    --d: #7a4fb0; --d-soft: #eee6f7;
+    --you: #b42318; --you-soft: #fde8e6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 56px; background: var(--bg); color: var(--text);
+    font-family: -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif; line-height: 1.6; }
+  main { max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 36px 0 12px; border-left: 4px solid var(--a); padding-left: 10px; }
+  h3 { font-size: 16px; margin: 0 0 6px; }
+  .meta { color: var(--sub); font-size: 13px; margin: 0 0 16px; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+  .note { background: var(--a-soft); border-radius: 8px; padding: 10px 14px; font-size: 14px; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  code { background: #eef1f4; border-radius: 4px; padding: 1px 5px; font-size: 13px; }
+
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .step { border-radius: 10px; padding: 10px 12px; font-size: 14px; border: 1px solid var(--line); }
+  .step b { display: block; font-size: 15px; }
+  .sA { background: var(--a-soft); border-color: var(--a); }
+  .sB { background: var(--b-soft); border-color: var(--b); }
+  .sC { background: var(--c-soft); border-color: var(--c); }
+  .sD { background: var(--d-soft); border-color: var(--d); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #eef1f4; white-space: nowrap; }
+  td.no { font-weight: 700; white-space: nowrap; }
+  td.br code { white-space: nowrap; }
+  td.st { white-space: nowrap; color: var(--sub); }
+  tr.you td { background: var(--you-soft); }
+  .tag-you { display: inline-block; background: var(--you); color: #fff; border-radius: 10px;
+    padding: 0 8px; font-size: 12px; margin-right: 4px; }
+  .milestone { background: #eef1f4; font-weight: 600; }
+  .phase-A h2 { border-color: var(--a); } .phase-B h2 { border-color: var(--b); }
+  .phase-C h2 { border-color: var(--c); } .phase-D h2 { border-color: var(--d); }
+</style>
+</head>
+<body>
+<main>
+  <h1>おこづかい帳アプリ 実装の計画</h1>
+  <p class="meta">v0.1 ／ 2026-12-06 ／ 元になる書類: <code>docs/03_detailed_design/detailed_design.md</code>（v0.3）</p>
+  <p class="note">この計画は、ゆきさんの指示（<b>画面 → サーバー・Firebase → 結合</b>の順番、<b>細かい単位の PR</b>）に合わせています。進めながら変えてよい書類です。変えたときは、末尾の変更履歴に1行足します。</p>
+
+  <h2>1. 役割分担とルール</h2>
+  <div class="box">
+    <ul>
+      <li><b>最初の実装</b>は Claude が作り、<b>ゆきさんがレビュー</b>する</li>
+      <li>そのあとの<b>細かい修正、バグ修正、新機能の追加</b>は、<b>ゆきさんが行う</b>（Claude はゆきさんのコードをレビューする）</li>
+      <li>1つの PR は<b>1つの目的だけ</b>。目安は、差分が300行以内（自動で作られるファイルは除く）</li>
+      <li>PR を出したら<b>止まる</b>。ゆきさんがレビューして、マージしたら、次のブランチを作る（<code>main</code> を最新にしてから）</li>
+      <li>PR には「何を作ったか」「読む順番」「動かし方」「対応する要件番号」を書く</li>
+      <li>Flutter は <code>flutter analyze</code> の警告なし、<code>dart format</code> 済み。TypeScript は <code>any</code> を使わない</li>
+      <li>外部サービスの設定（<span class="tag-you">★</span>の行）は、実行前に必ず確認する</li>
+    </ul>
+  </div>
+
+  <h2>2. 全体の流れ</h2>
+  <div class="flow">
+    <div class="step sA"><b>A. Flutter の画面</b>偽物（メモリ上）のデータで、全画面を動かす。外部サービスは使わない（15 PR）</div>
+    <div class="step sB"><b>B. 集計 API</b>Cloudflare Workers + Hono。単体テストで確かめる。外部サービスは使わない（6 PR）</div>
+    <div class="step sC"><b>C. Firebase</b>セキュリティルール、プロジェクト作成、認証と Firestore の本物の実装（5 PR）</div>
+    <div class="step sD"><b>D. 結合</b>偽物を本物に入れ替えて、アプリ・Firebase・API をつなぐ（3 PR）</div>
+  </div>
+  <p class="meta" style="margin-top:10px">その後は V字モデルの右側へ: 単体テスト（<code>docs/04_test/</code> に仕様と結果）→ 結合テスト → 総合テスト</p>
+
+  <div class="phase-A">
+  <h2>3. A. Flutter の画面（偽物のデータ）</h2>
+  <p class="meta">データ取得の層は、メモリ上の偽物（フェイク）にしておく。詳細設計の3層なので、あとで本物に入れ替えるだけで済む。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>No.</th><th>ブランチ</th><th>作るもの</th><th>対応する要件</th><th>状態</th></tr></thead>
+    <tbody>
+      <tr><td class="no">A-01</td><td class="br"><code>feature/app-scaffold</code></td><td>Flutter プロジェクトの作成（<code>app/</code>、パッケージ名 <code>okozukai_app</code>、Android と iOS）。パッケージ（Riverpod、fl_chart、intl、mocktail）、フォルダの骨組み。<code>flutter analyze</code> の警告なし</td><td>NFR-ENV-01、02、NFR-DEV-01</td><td class="st">未着手</td></tr>
+      <tr><td class="no">A-02</td><td class="br"><code>feature/models</code></td><td>データの型: Category、Expense（<code>isPending</code> つき）、YearMonth、Summary、CategoryTotal ＋ 単体テスト</td><td>FR-EXP-05、FR-LIST-04、FR-SUM-02、FR-SUM-04</td><td class="st">未着手</td></tr>
+      <tr><td class="no">A-03</td><td class="br"><code>feature/expense-validator</code></td><td>支出の入力チェック（ExpenseValidator）＋ 境界値のテスト（金額 0 / 1 / 999,999 / 1,000,000、メモ 50 / 51 文字、今日 / 明日）</td><td>FR-EXP-02</td><td class="st">未着手</td></tr>
+      <tr><td class="no">A-04</td><td class="br"><code>feature/auth-validator</code></td><td>認証の入力チェック（AuthValidator）＋ テスト</td><td>FR-AUTH-01、02、03</td><td class="st">未着手</td></tr>
+      <tr><td class="no">A-05</td><td class="br"><code>feature/repositories-fake</code></td><td>AuthRepository、ExpenseRepository、SummaryApiClient の「約束」（interface）と、メモリ上の偽物。偽物は「未送信 → 送信済み」「サーバーに拒否」「通信の遅れ」を再現できる ＋ テスト</td><td>FR-EXP-05、NFR-UX-02</td><td class="st">未着手</td></tr>
+      <tr><td class="no">A-06</td><td class="br"><code>feature/selected-month</code></td><td>選んだ月の状態（SelectedMonthNotifier）と、前月/翌月の部品（MonthSelector）＋ テスト</td><td>FR-LIST-04、FR-SUM-02</td><td class="st">未着手</td></tr>
+      <tr><td class="no">A-07</td><td class="br"><code>feature/auth-flow</code></td><td>ログイン状態で最初の画面を切り替える（<code>app.dart</code>）と、S-01 起動画面</td><td>FR-AUTH-05</td><td class="st">未着手</td></tr>
+      <tr><td class="no">A-08</td><td class="br"><code>feature/login-page</code></td><td>S-02 ログイン画面（偽物の認証。失敗時のメッセージ表示）</td><td>FR-AUTH-02、03</td><td class="st">未着手</td></tr>
+      <tr><td class="no">A-09</td><td class="br"><code>feature/signup-page</code></td><td>S-03 新規登録画面（登録後に画面を閉じる処理を含む）</td><td>FR-AUTH-01</td><td class="st">未着手</td></tr>
+      <tr><td class="no">A-10</td><td class="br"><code>feature/home-shell</code></td><td>下のタブ（一覧 / 集計）、ログアウトのメニュー。集計は仮の画面</td><td>FR-AUTH-04</td><td class="st">未着手</td></tr>
+      <tr><td class="no">A-11</td><td class="br"><code>feature/expense-list</code></td><td>S-04 一覧画面: 選んだ月の一覧、月の合計、0件の表示、月の切り替え、「未送信」の印</td><td>FR-LIST-01〜04</td><td class="st">未着手</td></tr>
+      <tr><td class="no">A-12</td><td class="br"><code>feature/expense-form-create</code></td><td>S-05 支出入力画面（新規登録）と、入力エラーの表示</td><td>FR-EXP-01、02</td><td class="st">未着手</td></tr>
+      <tr><td class="no">A-13</td><td class="br"><code>feature/expense-form-edit-delete</code></td><td>S-05 の編集モードと、削除（確認ダイアログ）</td><td>FR-EXP-03、04</td><td class="st">未着手</td></tr>
+      <tr><td class="no">A-14</td><td class="br"><code>feature/summary-page</code></td><td>S-06 集計画面: 円グラフ、凡例、データなしの表示（偽物の集計）</td><td>FR-SUM-01、02、03</td><td class="st">未着手</td></tr>
+      <tr><td class="no">A-15</td><td class="br"><code>feature/loading-and-error</code></td><td>ローディング表示、ErrorView（再読み込み）、書き込み失敗のお知らせ</td><td>NFR-UX-01、02</td><td class="st">未着手</td></tr>
+      <tr class="milestone"><td colspan="5">区切り: 偽物のデータで、全画面が Android エミュレータと iOS シミュレータで動く。ゆきさんが触って確かめる</td></tr>
+    </tbody>
+  </table></div>
+  </div>
+
+  <div class="phase-B">
+  <h2>4. B. 集計 API</h2>
+  <p class="meta">Firebase につながなくても、単体テストで確かめられる。トークン検証はテスト用の鍵で行う（詳細設計 8.2）。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>No.</th><th>ブランチ</th><th>作るもの</th><th>対応する要件</th><th>状態</th></tr></thead>
+    <tbody>
+      <tr><td class="no">B-01</td><td class="br"><code>feature/api-scaffold</code></td><td><code>api/</code> の作成（Hono、TypeScript の strict、vitest、<code>wrangler.toml</code>）。<code>GET /summary</code> は仮の返事だけ</td><td>NFR-DEV-01、NFR-SEC-04</td><td class="st">未着手</td></tr>
+      <tr><td class="no">B-02</td><td class="br"><code>feature/api-month</code></td><td>month の検証（parseMonth）と月の範囲（monthRange）＋ テスト</td><td>FR-API-03</td><td class="st">未着手</td></tr>
+      <tr><td class="no">B-03</td><td class="br"><code>feature/api-aggregate</code></td><td>カテゴリ別の集計（aggregate）。0 円のカテゴリも含む ＋ テスト</td><td>FR-API-01</td><td class="st">未着手</td></tr>
+      <tr><td class="no">B-04</td><td class="br"><code>feature/api-auth</code></td><td>ID トークンの検証（verifyIdToken）と authMiddleware。テスト用の鍵で、正常・期限切れ・署名違いなどをテスト</td><td>FR-API-02</td><td class="st">未着手</td></tr>
+      <tr><td class="no">B-05</td><td class="br"><code>feature/api-firestore</code></td><td>Firestore REST からの取得（fetchMonthlyExpenses）。偽の <code>fetch</code> でテスト</td><td>FR-API-01、FR-API-04</td><td class="st">未着手</td></tr>
+      <tr><td class="no">B-06</td><td class="br"><code>feature/api-endpoint</code></td><td><code>GET /summary</code> をつなぐ。200 / 400 / 401 / 502 / 500 を返す ＋ ハンドラ全体のテスト</td><td>FR-API-01、02、03</td><td class="st">未着手</td></tr>
+      <tr class="milestone"><td colspan="5">区切り: <code>api/</code> の単体テストがすべて通る</td></tr>
+    </tbody>
+  </table></div>
+  </div>
+
+  <div class="phase-C">
+  <h2>5. C. Firebase</h2>
+  <p class="meta"><span class="tag-you">★</span>の行は、ゆきさんの作業や、外部サービスの設定が入る。実行前に必ず確認する。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>No.</th><th>ブランチ</th><th>作るもの</th><th>対応する要件</th><th>状態</th></tr></thead>
+    <tbody>
+      <tr><td class="no">C-01</td><td class="br"><code>feature/firestore-rules</code></td><td><code>firestore.rules</code> とエミュレータ（手元の模擬環境）でのテスト。他人のデータ、範囲外の値、メモの絵文字の数え方などを確かめる。Java が必要（<code>PATH</code> に入っていないので場所を指定する）</td><td>NFR-SEC-01、02、FR-EXP-02、FR-API-04</td><td class="st">未着手</td></tr>
+      <tr class="you"><td class="no">C-02</td><td class="br"><code>feature/firebase-setup</code></td><td><span class="tag-you">★ゆきさんの作業</span>Firebase プロジェクトの作成（Spark プラン）、メール/パスワード認証の有効化、Firestore の作成（<b>テストモードにしない</b>）、<code>flutterfire configure</code>。設定ファイルは<b>コミットしない</b>（<code>.gitignore</code>）。README に作り直す手順を書く</td><td>NFR-COST-01、NFR-SEC-02、03、04</td><td class="st">未着手</td></tr>
+      <tr><td class="no">C-03</td><td class="br"><code>feature/firebase-auth</code></td><td>本物の AuthRepository（Firebase のエラーコード → 日本語メッセージの変換）</td><td>FR-AUTH-01〜05</td><td class="st">未着手</td></tr>
+      <tr><td class="no">C-04</td><td class="br"><code>feature/firestore-expenses</code></td><td>本物の ExpenseRepository（返事を待たない書き込み、<code>isPending</code>）</td><td>FR-EXP-01〜05、FR-LIST-01</td><td class="st">未着手</td></tr>
+      <tr class="you"><td class="no">C-05</td><td class="br"><code>feature/deploy-rules</code></td><td><span class="tag-you">★外部設定</span>セキュリティルールを Firebase に反映する（C-01 のルールを本番に）</td><td>NFR-SEC-01、02</td><td class="st">未着手</td></tr>
+    </tbody>
+  </table></div>
+  </div>
+
+  <div class="phase-D">
+  <h2>6. D. 結合</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>No.</th><th>ブランチ</th><th>作るもの</th><th>対応する要件</th><th>状態</th></tr></thead>
+    <tbody>
+      <tr><td class="no">D-01</td><td class="br"><code>feature/summary-api-client</code></td><td>本物の SummaryApiClient（ID トークンを付けて <code>GET /summary</code> を呼ぶ）。URL は <code>--dart-define</code> で渡す</td><td>FR-SUM-04</td><td class="st">未着手</td></tr>
+      <tr class="you"><td class="no">D-02</td><td class="br"><code>feature/api-deploy</code></td><td><span class="tag-you">★ゆきさんの作業</span>Cloudflare のアカウント、<code>wrangler login</code>、API のデプロイ、<code>FIREBASE_PROJECT_ID</code> の設定</td><td>NFR-COST-01、02、NFR-SEC-04</td><td class="st">未着手</td></tr>
+      <tr><td class="no">D-03</td><td class="br"><code>feature/integration</code></td><td>偽物を本物に切り替える。README（動かし方）。結合で見つかった設計のずれは、詳細設計に反映する（変更履歴を残す）</td><td>全体</td><td class="st">未着手</td></tr>
+      <tr class="milestone"><td colspan="5">区切り: アプリ・Firebase・API がつながって動く。この先は、単体テスト・結合テスト・総合テストの工程へ</td></tr>
+    </tbody>
+  </table></div>
+  </div>
+
+  <h2>7. ゆきさんの作業が入るところ</h2>
+  <div class="box">
+    <ul>
+      <li><b>毎回</b>: PR のレビューとマージ</li>
+      <li><b>C-02</b>: Firebase コンソールでのプロジェクト作成と設定、<code>firebase login</code>（ターミナルで <code>! firebase login</code> と入力すると、この画面の中で実行できる）</li>
+      <li><b>C-05</b>: セキュリティルールの反映の確認</li>
+      <li><b>D-02</b>: Cloudflare のアカウント作成（無料、カード登録なし）と <code>wrangler login</code></li>
+      <li>該当の PR に着く前に、手順をあらかじめお知らせする</li>
+    </ul>
+  </div>
+
+  <h2>8. 偽物では確かめられないこと（結合で確かめる）</h2>
+  <div class="box">
+    <ul>
+      <li>通信がないときの書き込みの動き（本物の Firestore SDK）。偽物では画面の動きだけ先に確かめる（A-05、A-11、A-15 → C-04 で本物を確認）</li>
+      <li>Firebase 認証のエラーコードの実際の値（C-03）</li>
+      <li>Firestore REST のレスポンスの形（B-05 は偽の <code>fetch</code>。D-03 の結合で本物を確認）</li>
+      <li>メモの文字数の数え方がアプリとルールで同じか（C-01 のテスト）</li>
+      <li>FlutterFire の iOS の最低バージョン（C-02）</li>
+    </ul>
+    <p style="margin:6px 0 0">食い違いが見つかったら、設計書を直し、変更履歴に残す（V字モデルの「戻って直す」）。</p>
+  </div>
+
+  <h2>9. 実装が終わったあとに、ゆきさんが行うこと</h2>
+  <div class="box">
+    <ul>
+      <li>細かい修正、バグ修正、新機能の追加（Claude はレビューを担当する）</li>
+      <li>改善要望の候補（要件定義書 6章）: 収入の記録（OUT-05）、カテゴリの追加・変更（OUT-06）。取り組むときは、要件に格上げして FR 番号を付け、設計書も直す</li>
+    </ul>
+  </div>
+
+  <h2>10. 変更履歴</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>版</th><th>日付</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td>v0.1</td><td>2026-12-06</td><td>作成。Flutter の画面 → API → Firebase → 結合の順番、PR の分け方（29 PR）を記載</td></tr>
+    </tbody>
+  </table></div>
+</main>
+</body>
+</html>
