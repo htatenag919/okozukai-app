@@ -1,0 +1,54 @@
+@startuml flow_auth_switch
+title ログイン状態で、画面が自動で切り替わる順番（A-04 の実際のコード）
+
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+skinparam defaultFontSize 13
+skinparam maxMessageSize 170
+skinparam participantPadding 8
+autonumber "<b>0</b>"
+
+actor "ユーザー" as User
+participant "OkozukaiApp\n<size:11>app.dart</size>" as App
+participant "authStateProvider\n<size:11>ログイン状態</size>" as State
+participant "AuthRepository\n<size:11>認証（いまは偽物）</size>" as Repo
+participant "LoginPage /\nHomeShell\n<size:11>ui/</size>" as Page
+participant "AuthController\n<size:11>ログインを頼む窓口</size>" as Ctrl
+
+== ① 起動する ==
+App -> App : build() が呼ばれる（Flutter が呼ぶ）
+App -> State : ref.watch( authStateProvider )\n「ログイン状態を見ておく」
+State -> Repo : authStateChanges() で\n流れを聞き始める
+State --> App : まだ分からない（loading）
+App --> User : 起動画面（くるくる）を出す
+note right of Repo : 偽物は、0.8秒待ってから\n最初の状態を流す
+
+== ② 最初のログイン状態が分かる ==
+Repo --> State : 最初の状態: null（ログアウト中）
+State --> App : 「見ているデータが変わった」
+App -> App : build() がもう一度呼ばれる
+App --> User : ログイン画面（LoginPage）に切り替わる
+note right of App : 画面を切り替える\nコードは書いていない。\nデータが変わったので、\nbuild() の結果が変わっただけ
+
+== ③ ログインする ==
+User -> Page : 「サンプルのアカウントでログイン」を押す
+Page -> Ctrl : ref.read( authControllerProvider.notifier )\n.signIn( メール, パスワード )
+Ctrl --> Page : 実行中（loading）→ ボタンがくるくるに変わる
+Ctrl -> Repo : signIn( メール, パスワード )
+note right of Repo : 偽物は、0.5秒待ってから\nログインしたことにする
+Repo --> State : 新しい状態: ユーザー（ログイン中）
+Repo --> Ctrl : 完了
+State --> App : 「見ているデータが変わった」
+App -> App : build() がもう一度呼ばれる
+App --> User : ログイン後の画面（HomeShell）に切り替わる
+
+== ④ ログアウトする ==
+User -> Page : 「ログアウト」を押す
+Page -> Ctrl : signOut()
+Ctrl -> Repo : signOut()
+Repo --> State : 新しい状態: null（ログアウト中）
+State --> App : 「見ているデータが変わった」
+App --> User : ログイン画面に戻る（②と同じ）
+
+note over User, Ctrl : ログイン・ログアウトの「成功後に画面を切り替える」コードは、どこにもない。\n画面を決めているのは、app.dart の1か所だけ（ログイン状態 → どの画面か）
+@enduml
