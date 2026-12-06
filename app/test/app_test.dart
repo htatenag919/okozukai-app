@@ -1,12 +1,99 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:okozukai_app/app.dart';
+import 'package:okozukai_app/data/fake/fake_auth_repository.dart';
+import 'package:okozukai_app/state/repository_providers.dart';
+
+/// 偽物の認証を差し込んで、アプリを起動する（`main.dart` と同じ使い方）。
+Future<void> pumpApp(WidgetTester tester, FakeAuthRepository auth) {
+  return tester.pumpWidget(
+    ProviderScope(
+      overrides: [authRepositoryProvider.overrideWithValue(auth)],
+      child: const OkozukaiApp(),
+    ),
+  );
+}
+
+const loginButton = 'サンプルのアカウントでログイン（仮）';
+const startup = Duration(milliseconds: 100);
+const authDelay = Duration(milliseconds: 100);
 
 void main() {
-  testWidgets('アプリが起動して、タイトルが表示される', (WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: OkozukaiApp()));
+  group('ログイン状態で、最初の画面が切り替わる（FR-AUTH-05）', () {
+    testWidgets('起動した直後は、起動画面（くるくる）が出る', (tester) async {
+      final auth = FakeAuthRepository(startupDelay: startup);
 
-    expect(find.text('おこづかい帳'), findsOneWidget);
-    expect(find.text('準備中'), findsOneWidget);
+      await pumpApp(tester, auth);
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('おこづかい帳'), findsOneWidget);
+      expect(find.text(loginButton), findsNothing);
+
+      // 後片付け: 偽物の待ち時間を進めて、最後まで終わらせる
+      await tester.pump(startup);
+    });
+
+    testWidgets('ログアウト中なら、起動画面のあと、ログイン画面になる', (tester) async {
+      final auth = FakeAuthRepository(startupDelay: startup);
+      await pumpApp(tester, auth);
+
+      await tester.pump(startup);
+      await tester.pump();
+
+      expect(find.text('仮のログイン画面'), findsOneWidget);
+      expect(find.text(loginButton), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('ログイン済みなら、起動画面のあと、ログイン後の画面になる', (tester) async {
+      final auth = FakeAuthRepository(startupDelay: startup);
+      await tester.runAsync(
+        () => auth.signIn(
+          FakeAuthRepository.sampleEmail,
+          FakeAuthRepository.samplePassword,
+        ),
+      );
+      await pumpApp(tester, auth);
+
+      await tester.pump(startup);
+      await tester.pump();
+
+      expect(find.text('仮の一覧画面'), findsOneWidget);
+      expect(
+        find.text('ログイン中: ${FakeAuthRepository.sampleEmail}'),
+        findsOneWidget,
+      );
+      expect(find.text('仮のログイン画面'), findsNothing);
+    });
+  });
+
+  group('ボタンで、ログイン状態が変わると、画面が自動で切り替わる', () {
+    testWidgets('ログイン → ログアウト → ログイン画面に戻る（FR-AUTH-02、04）', (tester) async {
+      final auth = FakeAuthRepository(startupDelay: startup, delay: authDelay);
+      await pumpApp(tester, auth);
+      await tester.pump(startup);
+      await tester.pump();
+      expect(find.text('仮のログイン画面'), findsOneWidget);
+
+      // ログインのボタンを押す → 通信中は、くるくるになってボタンが消える
+      await tester.tap(find.text(loginButton));
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text(loginButton), findsNothing);
+
+      // 通信が終わる → ログイン状態が変わる → 自動でログイン後の画面になる
+      await tester.pump(authDelay);
+      await tester.pump();
+      expect(find.text('仮の一覧画面'), findsOneWidget);
+      expect(auth.currentUser?.email, FakeAuthRepository.sampleEmail);
+
+      // ログアウトのボタンを押す → 自動でログイン画面に戻る
+      await tester.tap(find.text('ログアウト'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('仮のログイン画面'), findsOneWidget);
+      expect(auth.currentUser, isNull);
+    });
   });
 }
