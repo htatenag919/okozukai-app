@@ -19,6 +19,7 @@ class LoginPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // ref.watch: 見ているデータが変わると、この build() がもう一度呼ばれる。
     final isLoading = ref.watch(authControllerProvider).isLoading;
+    debugPrint('[画面] LoginPage の build（ログイン実行中: $isLoading）');
 
     return Scaffold(
       appBar: AppBar(title: const Text('ログイン')),
@@ -33,12 +34,15 @@ class LoginPage extends ConsumerWidget {
             else
               FilledButton(
                 // ref.read: ボタンを押したときに、1回だけ読んで、処理を頼む。
-                onPressed: () => ref
-                    .read(authControllerProvider.notifier)
-                    .signIn(
-                      FakeAuthRepository.sampleEmail,
-                      FakeAuthRepository.samplePassword,
-                    ),
+                onPressed: () {
+                  debugPrint('[画面] 「ログイン」ボタンが押された');
+                  ref
+                      .read(authControllerProvider.notifier)
+                      .signIn(
+                        FakeAuthRepository.sampleEmail,
+                        FakeAuthRepository.samplePassword,
+                      );
+                },
                 child: const Text('サンプルのアカウントでログイン（仮）'),
               ),
           ],

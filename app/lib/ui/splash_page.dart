@@ -9,6 +9,7 @@ class SplashPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    debugPrint('[画面] SplashPage の build（起動画面）');
     return Scaffold(
       body: Center(
         child: Column(

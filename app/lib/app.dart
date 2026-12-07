@@ -26,6 +26,7 @@ class OkozukaiApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authStateProvider);
+    debugPrint('[画面] OkozukaiApp の build: authState = $authState');
 
     return MaterialApp(
       title: 'おこづかい帳',

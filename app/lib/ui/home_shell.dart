@@ -15,6 +15,7 @@ class HomeShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final email = ref.watch(authStateProvider).value?.email ?? '';
     final isLoading = ref.watch(authControllerProvider).isLoading;
+    debugPrint('[画面] HomeShell の build（ログイン中: $email）');
 
     return Scaffold(
       appBar: AppBar(title: const Text('おこづかい帳')),
@@ -30,8 +31,10 @@ class HomeShell extends ConsumerWidget {
               const CircularProgressIndicator()
             else
               OutlinedButton(
-                onPressed: () =>
-                    ref.read(authControllerProvider.notifier).signOut(),
+                onPressed: () {
+                  debugPrint('[画面] 「ログアウト」ボタンが押された');
+                  ref.read(authControllerProvider.notifier).signOut();
+                },
                 child: const Text('ログアウト'),
               ),
           ],
