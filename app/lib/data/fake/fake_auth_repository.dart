@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show debugPrint;
+
 import '../../models/app_user.dart';
 import '../auth_repository.dart';
 
@@ -54,46 +56,57 @@ class FakeAuthRepository implements AuthRepository {
     StreamSubscription<AppUser?>? subscription;
     controller = StreamController<AppUser?>(
       onListen: () async {
+        debugPrint(
+          '[認証] ログイン状態の受け取りが始まった'
+          '（最初の状態は ${startupDelay.inMilliseconds}ms 後に流す）',
+        );
         await _startupDone;
         if (!controller.hasListener) {
+          debugPrint('[認証] 待っている間に、受け取る人がいなくなった。何も流さない');
           return;
         }
+        debugPrint('[認証] 最初のログイン状態を流す: $_currentUser');
         controller.add(_currentUser);
         subscription = _changes.stream.listen(controller.add);
       },
-      onCancel: () => subscription?.cancel(),
+      onCancel: () {
+        debugPrint('[認証] ログイン状態の受け取りが終わった');
+        return subscription?.cancel();
+      },
     );
     return controller.stream;
   }
 
   @override
   Future<void> signIn(String email, String password) async {
+    debugPrint('[認証] signIn を頼まれた: $email');
     await Future<void>.delayed(delay);
     final normalized = _normalize(email);
     if (!_isValidEmail(normalized)) {
-      throw AuthFailure.invalidEmail;
+      throw _reject(AuthFailure.invalidEmail);
     }
     final account = _accounts[normalized];
     // 「メールアドレスが違う」と「パスワードが違う」は、同じメッセージにする
     // （登録されているかを、外から推測されないため。詳細設計 6章）。
     if (account == null || account.password != password) {
-      throw AuthFailure.wrongCredentials;
+      throw _reject(AuthFailure.wrongCredentials);
     }
     _setUser(AppUser(uid: account.uid, email: normalized));
   }
 
   @override
   Future<void> signUp(String email, String password) async {
+    debugPrint('[認証] signUp を頼まれた: $email');
     await Future<void>.delayed(delay);
     final normalized = _normalize(email);
     if (!_isValidEmail(normalized)) {
-      throw AuthFailure.invalidEmail;
+      throw _reject(AuthFailure.invalidEmail);
     }
     if (password.length < 6) {
-      throw AuthFailure.weakPassword;
+      throw _reject(AuthFailure.weakPassword);
     }
     if (_accounts.containsKey(normalized)) {
-      throw AuthFailure.emailAlreadyInUse;
+      throw _reject(AuthFailure.emailAlreadyInUse);
     }
     final account = _Account(uid: 'fake-uid-${_nextUid++}', password: password);
     _accounts[normalized] = account;
@@ -102,12 +115,21 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {
+    debugPrint('[認証] signOut を頼まれた');
     _setUser(null);
   }
 
+  /// ログイン状態を変えて、受け取っている人に流す。
   void _setUser(AppUser? user) {
+    debugPrint('[認証] ログイン状態を流す: $user');
     _currentUser = user;
     _changes.add(user);
+  }
+
+  /// 失敗をログに出してから、そのまま返す（`throw _reject(...)` の形で使う）。
+  AuthFailure _reject(AuthFailure failure) {
+    debugPrint('[認証] 失敗: ${failure.message}');
+    return failure;
   }
 
   static String _normalize(String email) => email.trim().toLowerCase();
