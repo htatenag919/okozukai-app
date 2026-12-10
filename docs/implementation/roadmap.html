@@ -52,7 +52,7 @@
 <body>
 <main>
   <h1>おこづかい帳アプリ 実装の計画</h1>
-  <p class="meta">v0.2 ／ 2026-12-06 ／ 元になる書類: <code>docs/03_detailed_design/detailed_design.md</code>（v0.3）</p>
+  <p class="meta">v0.3 ／ 2026-12-10 ／ 元になる書類: <code>docs/03_detailed_design/detailed_design.md</code>（v0.3）</p>
   <p class="note">この計画は、ゆきさんの指示（<b>画面 → サーバー・Firebase → 結合</b>の順番、<b>細かい単位の PR</b>）に合わせています。進めながら変えてよい書類です。変えたときは、末尾の変更履歴に1行足します。</p>
 
   <h2>1. 役割分担とルール</h2>
@@ -86,8 +86,8 @@
     <tbody>
       <tr><td class="no">A-01</td><td class="br"><code>feature/app-scaffold</code></td><td>Flutter プロジェクトの作成（<code>app/</code>、パッケージ名 <code>okozukai_app</code>、Android と iOS）。パッケージ（Riverpod、fl_chart、intl、mocktail）、フォルダの骨組み。<code>flutter analyze</code> の警告なし</td><td>「準備中」の仮の画面</td><td>NFR-ENV-01、02、NFR-DEV-01</td><td class="st">完了</td></tr>
       <tr><td class="no">A-02</td><td class="br"><code>feature/models</code></td><td>データの型: Category、Expense（<code>isPending</code> つき）、YearMonth、Summary、CategoryTotal ＋ 単体テスト</td><td>見た目は変わらない</td><td>FR-EXP-05、FR-LIST-04、FR-SUM-02、FR-SUM-04</td><td class="st">完了</td></tr>
-      <tr><td class="no">A-03</td><td class="br"><code>feature/repositories-fake</code></td><td>AuthRepository、ExpenseRepository、SummaryApiClient の「約束」（interface）と、メモリ上の偽物。偽物は「未送信 → 送信済み」「サーバーに拒否」「通信の遅れ」を再現できる ＋ テスト。<b>アプリは起動時にこの偽物を使い（<code>main.dart</code>）、サンプルの支出を数件入れて始まる</b></td><td>見た目は変わらない（A-04 以降の準備）</td><td>FR-EXP-05、NFR-UX-02</td><td class="st">未着手</td></tr>
-      <tr><td class="no">A-04</td><td class="br"><code>feature/auth-flow</code></td><td>S-01 起動画面と、ログイン状態で最初の画面を切り替える（<code>app.dart</code>）。ログイン画面と一覧は、仮の画面</td><td><b>起動画面 → 仮のログイン画面</b></td><td>FR-AUTH-05</td><td class="st">未着手</td></tr>
+      <tr><td class="no">A-03</td><td class="br"><code>feature/repositories-fake</code></td><td>AuthRepository、ExpenseRepository、SummaryApiClient の「約束」（interface）と、メモリ上の偽物。偽物は「未送信 → 送信済み」「サーバーに拒否」「通信の遅れ」を再現できる ＋ テスト。<b>アプリは起動時にこの偽物を使い（<code>main.dart</code>）、サンプルの支出を数件入れて始まる</b><br><span style="color:#5b6672">※ 差分が大きくなったため、3つの PR に分けた: A-03a 認証（#13）、A-03b 支出とサンプルデータ（#14）、A-03c 集計・Riverpod の置き場所・つなぎこみ（#15）</span></td><td>見た目は変わらない（A-04 以降の準備）</td><td>FR-EXP-05、NFR-UX-02</td><td class="st">完了（#13、#14、#15）</td></tr>
+      <tr><td class="no">A-04</td><td class="br"><code>feature/auth-flow</code></td><td>S-01 起動画面と、ログイン状態で最初の画面を切り替える（<code>app.dart</code>）。ログイン画面と一覧は、仮の画面<br><span style="color:#5b6672">※ あわせて、デバッグ用のログ（<code>debugPrint</code>、<code>[分類] メッセージ</code> の形）を追加した（#16、#17）。出る順番は、<code>code_flow.html</code> の4章</span></td><td><b>起動画面 → 仮のログイン画面</b></td><td>FR-AUTH-05</td><td class="st">完了（#16）</td></tr>
       <tr><td class="no">A-05</td><td class="br"><code>feature/login-page</code></td><td>S-02 ログイン画面（偽物の認証。失敗時のメッセージ表示）と、認証の入力チェック（AuthValidator）＋ テスト</td><td><b>ログインできる</b>（偽物）。仮の一覧に入る</td><td>FR-AUTH-02、03</td><td class="st">未着手</td></tr>
       <tr><td class="no">A-06</td><td class="br"><code>feature/home-shell</code></td><td>下のタブ（一覧 / 集計）、ログアウトのメニュー。一覧と集計は、仮の画面</td><td>タブが切り替わる。ログアウトできる</td><td>FR-AUTH-04</td><td class="st">未着手</td></tr>
       <tr><td class="no">A-07</td><td class="br"><code>feature/selected-month</code></td><td>選んだ月の状態（SelectedMonthNotifier）と、前月/翌月の部品（MonthSelector）＋ テスト</td><td>前月/翌月のボタンで、月の表示が変わる</td><td>FR-LIST-04、FR-SUM-02</td><td class="st">未着手</td></tr>
@@ -185,6 +185,7 @@
       <tr><td>v0.1</td><td>2026-12-06</td><td>作成。Flutter の画面 → API → Firebase → 結合の順番、PR の分け方（29 PR）を記載（v0.1）</td></tr>
       <tr><td>v0.1</td><td>2026-12-06</td><td>A-05 に「起動時は偽物を使い、サンプルの支出を入れて始まる」を追記。「A-05 以降の PR は動かして確かめる」ルールを追加</td></tr>
       <tr><td>v0.2</td><td>2026-12-06</td><td>ゆきさんの要望で、A の順番を入れ替え（画面を早く動かして確かめるため）。A-03 を偽物のデータ取得に、A-04〜A-05 をログイン画面に、A-08 を一覧に、A-09 を集計に。入力チェックは入力画面（A-11）に移動。「画面で見えるもの」の列を追加。A は 15 PR → 13 PR、全体は 29 PR → 27 PR。A-01、A-02 は完了</td></tr>
+      <tr><td>v0.3</td><td>2026-12-10</td><td>進み具合を更新。A-03（3つの PR に分けた: #13、#14、#15）と A-04（#16）を完了にした。A-04 でデバッグ用ログも追加したことを記載</td></tr>
     </tbody>
   </table></div>
 </main>
