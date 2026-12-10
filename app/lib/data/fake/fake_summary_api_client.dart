@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show debugPrint;
+
 import '../../models/category.dart';
 import '../../models/summary.dart';
 import '../../models/year_month.dart';
@@ -31,12 +33,15 @@ class FakeSummaryApiClient implements SummaryApiClient {
 
   @override
   Future<Summary> fetchSummary(YearMonth month) async {
+    debugPrint('[集計] fetchSummary を頼まれた: $month');
     await Future<void>.delayed(delay);
     final user = auth.currentUser;
     if (user == null) {
+      debugPrint('[集計] 失敗: ログインしていない（401）');
       throw ApiFailure.unauthorized; // 本物の API が、トークンなしで返す 401
     }
     if (failing) {
+      debugPrint('[集計] 失敗: failing = true');
       throw ApiFailure.failed;
     }
 
@@ -51,10 +56,14 @@ class FakeSummaryApiClient implements SummaryApiClient {
               .fold(0, (sum, expense) => sum + expense.amount),
         ),
     ];
-    return Summary(
+    final summary = Summary(
       month: month.toString(),
       total: byCategory.fold(0, (sum, item) => sum + item.amount),
       byCategory: byCategory,
     );
+    debugPrint(
+      '[集計] 集計を返す: $month 合計=${summary.total}円（サーバーに反映済みの${confirmed.length}件）',
+    );
+    return summary;
   }
 }

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show debugPrint;
+
 import '../../models/expense.dart';
 import '../../models/year_month.dart';
 import '../expense_repository.dart';
@@ -40,6 +42,7 @@ class FakeExpenseRepository implements ExpenseRepository {
 
   /// 通信なし / ありを切り替える。通信が戻ると、たまっていた書き込みが届く。
   void setOffline(bool offline) {
+    debugPrint('[支出] 通信を切り替えた: ${offline ? '通信なし' : '通信あり'}');
     _offline = offline;
     if (!offline) {
       for (final write in List.of(_pending)) {
@@ -56,6 +59,7 @@ class FakeExpenseRepository implements ExpenseRepository {
       final id = expense.id ?? _newId();
       store[id] = _copy(expense, id: id, isPending: false);
     }
+    debugPrint('[支出] サンプルを入れた: uid=$uid ${expenses.length}件');
     _changes.add(null);
   }
 
@@ -72,21 +76,33 @@ class FakeExpenseRepository implements ExpenseRepository {
   Stream<List<Expense>> watchMonth(String uid, YearMonth month) {
     late final StreamController<List<Expense>> controller;
     StreamSubscription<void>? subscription;
+
+    // 最新の一覧を作って、受け取っている人に流す。
+    void emit(String reason) {
+      final list = _snapshot(uid, month);
+      debugPrint('[支出] 一覧を流す（$reason）: $month ${list.length}件');
+      controller.add(list);
+    }
+
     controller = StreamController<List<Expense>>(
       onListen: () {
-        controller.add(_snapshot(uid, month));
-        subscription = _changes.stream.listen(
-          (_) => controller.add(_snapshot(uid, month)),
-        );
+        debugPrint('[支出] 一覧の受け取りが始まった: uid=$uid $month');
+        emit('最初');
+        subscription = _changes.stream.listen((_) => emit('変化があった'));
       },
-      onCancel: () => subscription?.cancel(),
+      onCancel: () {
+        debugPrint('[支出] 一覧の受け取りが終わった: uid=$uid $month');
+        return subscription?.cancel();
+      },
     );
     return controller.stream;
   }
 
   @override
   Future<void> add(String uid, Expense expense) {
-    return _write(_PendingWrite(uid: uid, id: _newId(), expense: expense));
+    final id = _newId();
+    debugPrint('[支出] add を頼まれた: id=$id 金額=${expense.amount}');
+    return _write(_PendingWrite(uid: uid, id: id, expense: expense));
   }
 
   @override
@@ -95,11 +111,13 @@ class FakeExpenseRepository implements ExpenseRepository {
     if (id == null) {
       throw ArgumentError.value(expense, 'expense', 'update には id が必要です');
     }
+    debugPrint('[支出] update を頼まれた: id=$id 金額=${expense.amount}');
     return _write(_PendingWrite(uid: uid, id: id, expense: expense));
   }
 
   @override
   Future<void> delete(String uid, String id) {
+    debugPrint('[支出] delete を頼まれた: id=$id');
     return _write(_PendingWrite(uid: uid, id: id));
   }
 
@@ -114,6 +132,9 @@ class FakeExpenseRepository implements ExpenseRepository {
 
   void _trySend(_PendingWrite write) {
     if (_offline || write.sending) {
+      if (_offline) {
+        debugPrint('[支出] 通信なしのため、送信を待つ: id=${write.id}');
+      }
       return;
     }
     write.sending = true;
@@ -128,6 +149,7 @@ class FakeExpenseRepository implements ExpenseRepository {
     }
     _pending.remove(write);
     if (rejectWrites) {
+      debugPrint('[支出] サーバーに拒否された: id=${write.id}（端末の中の変更を取り消す）');
       write.completer.completeError(
         const ExpenseWriteFailure('サーバーに書き込みを拒否されました'),
       );
@@ -139,6 +161,7 @@ class FakeExpenseRepository implements ExpenseRepository {
       } else {
         store[write.id] = _copy(expense, id: write.id, isPending: false);
       }
+      debugPrint('[支出] サーバーに反映された: id=${write.id}');
       write.completer.complete();
     }
     _changes.add(null);

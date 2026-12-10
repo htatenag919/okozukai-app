@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +7,7 @@ import 'data/fake/fake_auth_repository.dart';
 import 'data/fake/fake_expense_repository.dart';
 import 'data/fake/fake_summary_api_client.dart';
 import 'data/fake/sample_data.dart';
+import 'logging/provider_logger.dart';
 import 'state/repository_providers.dart';
 
 void main() {
@@ -24,8 +26,15 @@ void main() {
     delay: const Duration(milliseconds: 500),
   );
 
+  debugPrint(
+    '[起動] 偽物のデータ取得を使う'
+    '（サンプルのアカウント: ${FakeAuthRepository.sampleEmail} / ${FakeAuthRepository.samplePassword}）',
+  );
+
   runApp(
     ProviderScope(
+      // デバッグ実行のときだけ、棚（Provider）の変化をログに出す。
+      observers: [if (kDebugMode) const LogProviderObserver()],
       overrides: [
         authRepositoryProvider.overrideWithValue(auth),
         expenseRepositoryProvider.overrideWithValue(expenses),

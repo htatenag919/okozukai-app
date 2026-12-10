@@ -15,12 +15,15 @@ const _message = 'main.dart の ProviderScope(overrides: ...) で設定してく
 
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => throw UnimplementedError('authRepositoryProvider: $_message'),
+  name: 'authRepositoryProvider', // ログ（LogProviderObserver）に出す名前
 );
 
 final expenseRepositoryProvider = Provider<ExpenseRepository>(
   (ref) => throw UnimplementedError('expenseRepositoryProvider: $_message'),
+  name: 'expenseRepositoryProvider',
 );
 
 final summaryApiClientProvider = Provider<SummaryApiClient>(
   (ref) => throw UnimplementedError('summaryApiClientProvider: $_message'),
+  name: 'summaryApiClientProvider',
 );
