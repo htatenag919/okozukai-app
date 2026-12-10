@@ -15,7 +15,7 @@ Future<void> pumpApp(WidgetTester tester, FakeAuthRepository auth) {
   );
 }
 
-const loginButton = 'サンプルのアカウントでログイン（仮）';
+const loginButtonKey = Key('loginButton'); // ログイン画面の「ログイン」ボタン
 const startup = Duration(milliseconds: 100);
 const authDelay = Duration(milliseconds: 100);
 
@@ -28,7 +28,7 @@ void main() {
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.text('おこづかい帳'), findsOneWidget);
-      expect(find.text(loginButton), findsNothing);
+      expect(find.byKey(loginButtonKey), findsNothing);
 
       // 後片付け: 偽物の待ち時間を進めて、最後まで終わらせる
       await tester.pump(startup);
@@ -41,8 +41,8 @@ void main() {
       await tester.pump(startup);
       await tester.pump();
 
-      expect(find.text('仮のログイン画面'), findsOneWidget);
-      expect(find.text(loginButton), findsOneWidget);
+      expect(find.byKey(loginButtonKey), findsOneWidget);
+      expect(find.byKey(const Key('emailField')), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
     });
 
@@ -64,7 +64,7 @@ void main() {
         find.text('ログイン中: ${FakeAuthRepository.sampleEmail}'),
         findsOneWidget,
       );
-      expect(find.text('仮のログイン画面'), findsNothing);
+      expect(find.byKey(loginButtonKey), findsNothing);
     });
   });
 
@@ -74,13 +74,21 @@ void main() {
       await pumpApp(tester, auth);
       await tester.pump(startup);
       await tester.pump();
-      expect(find.text('仮のログイン画面'), findsOneWidget);
+      expect(find.byKey(loginButtonKey), findsOneWidget);
 
-      // ログインのボタンを押す → 通信中は、くるくるになってボタンが消える
-      await tester.tap(find.text(loginButton));
+      // メールアドレスとパスワードを入力して、ログインのボタンを押す
+      // → 通信中は、ボタンの中が、くるくるになる
+      await tester.enterText(
+        find.byKey(const Key('emailField')),
+        FakeAuthRepository.sampleEmail,
+      );
+      await tester.enterText(
+        find.byKey(const Key('passwordField')),
+        FakeAuthRepository.samplePassword,
+      );
+      await tester.tap(find.byKey(loginButtonKey));
       await tester.pump();
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.text(loginButton), findsNothing);
 
       // 通信が終わる → ログイン状態が変わる → 自動でログイン後の画面になる
       await tester.pump(authDelay);
@@ -92,7 +100,7 @@ void main() {
       await tester.tap(find.text('ログアウト'));
       await tester.pump();
       await tester.pump();
-      expect(find.text('仮のログイン画面'), findsOneWidget);
+      expect(find.byKey(loginButtonKey), findsOneWidget);
       expect(auth.currentUser, isNull);
     });
   });
