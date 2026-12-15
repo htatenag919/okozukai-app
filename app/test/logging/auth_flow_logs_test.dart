@@ -62,7 +62,15 @@ Future<void> runFlow(WidgetTester tester, List<String> logs) async {
 
   // ③ ログインのボタンを押す
   logs.clear();
-  await tester.tap(find.text('サンプルのアカウントでログイン（仮）'));
+  await tester.enterText(
+    find.byKey(const Key('emailField')),
+    FakeAuthRepository.sampleEmail,
+  );
+  await tester.enterText(
+    find.byKey(const Key('passwordField')),
+    FakeAuthRepository.samplePassword,
+  );
+  await tester.tap(find.byKey(const Key('loginButton')));
   await tester.pump();
   expect(logs, [
     '[画面] 「ログイン」ボタンが押された',

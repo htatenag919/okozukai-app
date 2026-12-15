@@ -31,7 +31,7 @@ App --> User : ログイン画面（LoginPage）に切り替わる
 note right of App : 画面を切り替える\nコードは書いていない。\nデータが変わったので、\nbuild() の結果が変わっただけ
 
 == ③ ログインする ==
-User -> Page : 「サンプルのアカウントでログイン」を押す
+User -> Page : メールとパスワードを入力して、「ログイン」を押す
 Page -> Ctrl : ref.read( authControllerProvider.notifier )\n.signIn( メール, パスワード )
 Ctrl --> Page : 実行中（loading）→ ボタンがくるくるに変わる
 Ctrl -> Repo : signIn( メール, パスワード )

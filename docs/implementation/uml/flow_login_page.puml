@@ -1,0 +1,58 @@
+@startuml flow_login_page
+title ログイン画面（LoginPage）の中の動き（A-05 の実際のコード）
+
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+skinparam defaultFontSize 13
+skinparam maxMessageSize 170
+skinparam participantPadding 8
+autonumber "<b>0</b>"
+
+actor "ユーザー" as User
+participant "LoginPage\n<size:11>ui/login_page.dart</size>" as Page
+participant "AuthValidator\n<size:11>入力チェック</size>" as Val
+participant "AuthController\n<size:11>ログインを頼む窓口</size>" as Ctrl
+participant "認証\n<size:11>AuthRepository（偽物）</size>" as Repo
+participant "app.dart\n<size:11>画面を切り替える</size>" as App
+
+== ① 画面が出る ==
+Page -> Ctrl : ref.watch( authControllerProvider )\n「実行中か、失敗したかを見ておく」
+Ctrl --> Page : 何も頼まれていない状態
+Page --> User : 入力欄2つと「ログイン」ボタンを出す
+
+== ② 入力して、「ログイン」を押す ==
+User -> Page : メールとパスワードを入力
+note right of Page : 入力した文字は、\nTextEditingController に入る
+User -> Page : 「ログイン」を押す
+Page -> Page : _submit() が動く
+Page -> Val : validate() が、2つの欄の validator を呼ぶ\nvalidateEmail( メール ) / validatePassword( パスワード )
+Val --> Page : エラーの文言（なければ null）
+
+alt 入力にエラーがある（FR-AUTH-02）
+  Page --> User : 欄の下に、赤字でエラーを出す
+  note right of Page : ここで、_submit() は終わり。\nログインは頼まない
+else 入力が正しい
+  Page -> Ctrl : ref.read( authControllerProvider.notifier )\n.signIn( メール, パスワード )
+  Ctrl -> Ctrl : state = 実行中（AsyncLoading）
+  Ctrl --> Page : 状態が変わった → build() がもう一度動く
+  Page --> User : ボタンと入力欄を押せなくして、くるくるを出す（NFR-UX-01）
+  Ctrl -> Repo : signIn( メール, パスワード )
+  note right of Repo : 偽物は、0.5秒待つ
+
+  alt 失敗（パスワード違いなど）（FR-AUTH-03）
+    Repo --> Ctrl : AuthFailure を投げる
+    Ctrl -> Ctrl : state = 失敗（AsyncError）に AuthFailure を入れる
+    Ctrl --> Page : 状態が変わった → build() がもう一度動く
+    Page --> User : 画面の上に、失敗の理由を出す\n（ボタンと入力欄は、また使える）
+  else 成功（FR-AUTH-02）
+    Repo -> Repo : ログイン状態を流す
+    Repo --> Ctrl : 完了
+    Ctrl -> Ctrl : state = 成功（AsyncData）
+    Repo --> App : ログイン状態が変わった（authStateProvider 経由）
+    App --> User : build() がもう一度動いて、ログイン後の画面に切り替わる
+    note right of App : LoginPage は画面から外れて、\ndispose() で入力欄の道具を片付ける
+  end
+end
+
+note over User, App : 失敗したあと、直して「ログイン」を押し直すと、②からやり直し。\n実行中は、前回の失敗の理由を出さない（古い失敗が残らないように）
+@enduml
