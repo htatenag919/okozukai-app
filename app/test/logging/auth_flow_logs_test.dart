@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:okozukai_app/app.dart';
 import 'package:okozukai_app/data/fake/fake_auth_repository.dart';
 import 'package:okozukai_app/logging/provider_logger.dart';
+import 'package:okozukai_app/models/year_month.dart';
 import 'package:okozukai_app/state/repository_providers.dart';
 
 void main() {
@@ -27,6 +28,7 @@ void main() {
 
 /// 起動 → ログイン → ログアウトを操作して、そのたびに出たログを確かめる。
 Future<void> runFlow(WidgetTester tester, List<String> logs) async {
+  final thisMonth = YearMonth.now(); // 「選んだ月」の最初の値（今月）
   final auth = FakeAuthRepository(
     startupDelay: const Duration(milliseconds: 800),
     delay: const Duration(milliseconds: 500),
@@ -90,8 +92,10 @@ Future<void> runFlow(WidgetTester tester, List<String> logs) async {
     '[Riverpod] 変わった: authStateProvider: AsyncData<AppUser?>(value: null) → AsyncData<AppUser?>(value: AppUser(sample-user, test@example.com))',
     '[画面] OkozukaiApp の build: authState = AsyncData<AppUser?>(value: AppUser(sample-user, test@example.com))',
     '[画面] HomeShell の build（選んでいるタブ: 一覧）',
-    '[画面] ExpenseListPage の build（仮の一覧画面）',
-    '[画面] SummaryPage の build（仮の集計画面）',
+    // 一覧の画面が、「選んだ月」の棚を、初めて読む（今月で作られる）
+    '[Riverpod] 作られた: selectedMonthProvider = $thisMonth',
+    '[画面] ExpenseListPage の build（仮の一覧画面、選んだ月: $thisMonth）',
+    '[画面] SummaryPage の build（仮の集計画面、選んだ月: $thisMonth）',
   ]);
 
   // ⑤ 上のメニューから「ログアウト」を選ぶ: ログイン画面に戻る
