@@ -1,0 +1,96 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:okozukai_app/data/fake/fake_auth_repository.dart';
+import 'package:okozukai_app/state/repository_providers.dart';
+import 'package:okozukai_app/ui/home_shell.dart';
+
+const listPageText = '一覧（仮の画面）';
+const summaryPageText = '集計（仮の画面）';
+const menuButtonKey = Key('menuButton');
+
+/// ログイン済みの状態で、ログイン後の画面（HomeShell）だけを表示する。
+Future<FakeAuthRepository> pumpHomeShell(WidgetTester tester) async {
+  final auth = FakeAuthRepository();
+  await tester.runAsync(
+    () => auth.signIn(
+      FakeAuthRepository.sampleEmail,
+      FakeAuthRepository.samplePassword,
+    ),
+  );
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [authRepositoryProvider.overrideWithValue(auth)],
+      child: const MaterialApp(home: HomeShell()),
+    ),
+  );
+  // 偽物の認証が、作った直後に動かしているタイマーを、終わらせておく。
+  await tester.pump(const Duration(milliseconds: 1));
+  return auth;
+}
+
+int selectedTabIndex(WidgetTester tester) =>
+    tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex;
+
+void main() {
+  group('下のタブ', () {
+    testWidgets('「一覧」「集計」の2つがあり、最初は「一覧」が選ばれている', (tester) async {
+      await pumpHomeShell(tester);
+
+      expect(find.text('一覧'), findsOneWidget);
+      expect(find.text('集計'), findsOneWidget);
+      expect(selectedTabIndex(tester), 0);
+      expect(find.text(listPageText), findsOneWidget);
+      expect(find.text(summaryPageText), findsNothing);
+    });
+
+    testWidgets('「集計」を押すと集計の画面になり、「一覧」を押すと一覧に戻る', (tester) async {
+      await pumpHomeShell(tester);
+
+      await tester.tap(find.text('集計'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(selectedTabIndex(tester), 1);
+      expect(find.text(summaryPageText), findsOneWidget);
+      expect(find.text(listPageText), findsNothing);
+
+      await tester.tap(find.text('一覧'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(selectedTabIndex(tester), 0);
+      expect(find.text(listPageText), findsOneWidget);
+      expect(find.text(summaryPageText), findsNothing);
+    });
+  });
+
+  group('ログアウトのメニュー（FR-AUTH-04）', () {
+    testWidgets('一覧の画面の上に、メニューがあり、集計の画面にはない', (tester) async {
+      await pumpHomeShell(tester);
+      expect(find.byKey(menuButtonKey), findsOneWidget);
+
+      await tester.tap(find.text('集計'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(menuButtonKey), findsNothing);
+    });
+
+    testWidgets('メニューを開くと、「ログアウト」が出る。選ぶまでは、ログアウトしない', (tester) async {
+      final auth = await pumpHomeShell(tester);
+
+      expect(find.text('ログアウト'), findsNothing);
+      await tester.tap(find.byKey(menuButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(find.text('ログアウト'), findsOneWidget);
+      expect(auth.currentUser, isNotNull);
+    });
+
+    testWidgets('「ログアウト」を選ぶと、ログアウトする', (tester) async {
+      final auth = await pumpHomeShell(tester);
+
+      await tester.tap(find.byKey(menuButtonKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ログアウト'));
+      await tester.pumpAndSettle();
+
+      expect(auth.currentUser, isNull);
+    });
+  });
+}

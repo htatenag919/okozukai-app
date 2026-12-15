@@ -39,7 +39,7 @@
 <body>
 <main>
   <h1>コードの実行順ガイド</h1>
-  <p class="meta">v0.5 ／ 2026-12-10 ／ Flutter が初めての人向け。コードが「どの順番で動くか」を図と文章で説明する</p>
+  <p class="meta">v0.6 ／ 2026-12-15 ／ Flutter が初めての人向け。コードが「どの順番で動くか」を図と文章で説明する</p>
 
   <div class="note">
     <b>このページの使い方</b>
@@ -173,7 +173,7 @@ void main() {                                              <span class="c">// <s
     <li><code>.when(loading:, error:, data:)</code> は、<b>3つの状態（読み込み中 / エラー / データあり）</b>を、1つずつ書き分ける書き方。<code>authStateProvider</code> のような「あとから届くデータ」を画面に出すときの定番</li>
     <li>ボタンの処理は <code>ref.read(...)</code>、画面の表示は <code>ref.watch(...)</code>（3章）。<code>LoginPage</code> の中で、両方が出てくる</li>
     <li><code>AuthController</code> は、<b>いま頼んだ処理の結果</b>（実行中 / 成功 / 失敗）を持つ。ログイン状態そのもの（<code>authStateProvider</code>）とは別。失敗したとき、<code>AuthFailure</code>（日本語の文言つき）が入る。A-05 の本物のログイン画面で、この文言を出す</li>
-    <li><code>LoginPage</code> は、A-05 で、メールアドレスとパスワードを入力する<b>本物のログイン画面</b>になった。<code>HomeShell</code> は、まだ<b>仮の画面</b>（A-06 で作り直す）。<code>app.dart</code> の切り替えの仕組みは、そのまま使えている</li>
+    <li><code>LoginPage</code> は、A-05 で、メールアドレスとパスワードを入力する<b>本物のログイン画面</b>になった。<code>HomeShell</code> は、A-06 で、<b>下のタブ（一覧 / 集計）つきの骨組み</b>になった（中身の2つは、まだ仮の画面）。<code>app.dart</code> の切り替えの仕組みは、そのまま使えている</li>
   </ul>
 
   <h3>ログで、実際の順番を確かめる</h3>
@@ -200,9 +200,11 @@ void main() {                                              <span class="c">// <s
 [Riverpod] 変わった: authControllerProvider: AsyncLoading&lt;void&gt;(value: null) → AsyncData&lt;void&gt;(value: null)
 [Riverpod] 変わった: authStateProvider: AsyncData&lt;AppUser?&gt;(value: null) → AsyncData&lt;AppUser?&gt;(value: AppUser(sample-user, test@example.com))
 <span class="n">[画面] OkozukaiApp の build: authState = AsyncData&lt;AppUser?&gt;(value: AppUser(sample-user, test@example.com))</span>
-<span class="n">[画面] HomeShell の build（ログイン中: test@example.com）</span>
-<span class="c">--- ログアウトボタンを押す ---</span>
-<span class="n">[画面] 「ログアウト」ボタンが押された</span>
+<span class="n">[画面] HomeShell の build（選んでいるタブ: 一覧）</span>
+<span class="n">[画面] ExpenseListPage の build（仮の一覧画面）</span>
+<span class="n">[画面] SummaryPage の build（仮の集計画面）</span>
+<span class="c">--- 右上のメニューから「ログアウト」を選ぶ ---</span>
+<span class="n">[画面] メニューの「ログアウト」が選ばれた</span>
 [AuthController] signOut を頼まれた
 [Riverpod] 変わった: authControllerProvider: AsyncData&lt;void&gt;(value: null) → AsyncLoading&lt;void&gt;(value: null)
 [認証] signOut を頼まれた
@@ -216,7 +218,7 @@ void main() {                                              <span class="c">// <s
     <li><b>0.8 秒後</b>: 認証が最初のログイン状態（<code>null</code>）を流す → <code>authStateProvider</code> が <code>AsyncData(null)</code> に変わる → <code>OkozukaiApp</code> の <code>build()</code> がもう一度動いて、ログイン画面になる（図の 6〜9）</li>
     <li><b>ログインのボタン</b>: ボタン → <code>AuthController</code> → 偽物の認証（<code>signIn</code>）の順。<code>authControllerProvider</code> が <code>AsyncLoading</code> に変わるので、<code>LoginPage</code> の <code>build()</code> がもう一度動いて、くるくるが出る（図の 10〜13）</li>
     <li><b>0.5 秒後</b>: 認証が新しいログイン状態を流す → <code>authStateProvider</code> が <code>AppUser</code> に変わる → <code>OkozukaiApp</code> の <code>build()</code> が動いて、<code>HomeShell</code> に切り替わる（図の 14〜18）</li>
-    <li><b>ログアウト</b>: 同じ順番で、<code>null</code> に戻り、ログイン画面に戻る（図の 19〜24）</li>
+    <li><b>ログアウト</b>: 右上のメニューから選ぶ。同じ順番で、<code>null</code> に戻り、ログイン画面に戻る（図の 19〜24。図の「ログアウトを押す」は、メニューの「ログアウト」）</li>
   </ul>
   <p class="meta">各ログの形は <code>[分類] メッセージ</code>。分類は <code>[認証]</code>（偽物の認証）、<code>[Riverpod]</code>（棚の変化。<code>LogProviderObserver</code> が自動で出す）、<code>[画面]</code>、<code>[AuthController]</code>。コードにログを足したい場所は、<code>debugPrint('[分類] メッセージ');</code> と書けば、同じ形で出ます。</p>
 
@@ -251,6 +253,32 @@ void main() {                                              <span class="c">// <s
     <li><b>実行中は、前回の失敗を出さない</b>（71行目の <code>|| isLoading</code>）: Riverpod は、実行中の状態にも、前回の失敗を残すため、これがないと、押し直している間、古い失敗が出たままになる（テストで見つけた不具合）</li>
     <li><b>ログイン成功後の画面の切り替えは、このファイルに書いていない</b>（図の 22〜23）。<code>app.dart</code> の1か所だけ</li>
     <li><code>dispose()</code> で、<code>TextEditingController</code> を片付けている（画面が消えたあとも、残さないため）</li>
+  </ul>
+
+  <h3>ログイン後の画面（<code>HomeShell</code>）の中の動き <span class="tag">いまある（A-06）</span></h3>
+  <p><code>HomeShell</code> は、ログイン後の画面の<b>骨組み</b>です。下のタブで、「一覧」と「集計」の2つの画面を切り替えます。中身の2つは、A-08・A-09 で本物にするまで、仮の画面です。</p>
+<pre><code>HomeShell（Scaffold）
+├─ body: IndexedStack ……… 2つの画面を重ねておいて、選んだ1つだけを見せる
+│    ├─ [0] ExpenseListPage（仮）… 上の帯（右上のメニュー: ログアウト）＋ 仮の文字
+│    └─ [1] SummaryPage（仮） …… 上の帯 ＋ 仮の文字
+└─ bottomNavigationBar: NavigationBar ……… 「一覧」「集計」のタブ</code></pre>
+
+  <h3>タブを押したときの順番</h3>
+  <ol>
+    <li>「集計」を押す → <code>NavigationBar</code> が、頼んでおいた <code>onDestinationSelected</code>（<code>_onTabSelected</code>）を呼ぶ（<code>home_shell.dart</code> 47行目）</li>
+    <li><code>_onTabSelected</code> が、<code>setState(() =&gt; _selectedIndex = index)</code> で、選んだ番号を 0 から 1 に変える（31行目）</li>
+    <li><code>setState</code> は、Flutter に「描き直して」と頼む → <code>build()</code> がもう一度動く</li>
+    <li><code>IndexedStack</code> の <code>index</code> が 1 になる → 集計の画面が見えて、一覧の画面は隠れる（41行目）。隠れた一覧は、消えているのではなく、重なって残っている</li>
+  </ol>
+  <p>ログアウトは、一覧の画面の右上のメニュー → <code>ref.read(authControllerProvider.notifier).signOut()</code>（<code>expense_list_page.dart</code> 33行目）。このあとは、上の4章の図の「ログアウト」と同じ順番です。<code>HomeShell</code> は、ログアウトのことを何も知らず、画面が変わるのは <code>app.dart</code> のおかげです。</p>
+
+  <h3>PR（A-06）を、レビューするときの見どころ</h3>
+  <ul>
+    <li><b><code>HomeShell</code> は、Riverpod ではなく、<code>setState</code> を使っている</b>（<code>StatefulWidget</code>）。「どのタブか」は、この画面の中だけで使う値だから。<code>LoginPage</code> の入力欄と同じ考え方。<b>Riverpod の棚に入れるのは、複数の画面から見たり変えたりする値</b>（ログイン状態、選んだ月など）</li>
+    <li><code>ref.watch</code> も <code>setState</code> も、「<b>値が変わったら、<code>build()</code> がもう一度動く</b>」は同じ。違うのは、値の持ち主（棚か、State か）</li>
+    <li><code>IndexedStack</code> は、<b>2つの画面を、最初から両方 <code>build()</code> する</b>。ログに、<code>ExpenseListPage</code> と <code>SummaryPage</code> の両方の <code>build</code> が出る</li>
+    <li><b>ログアウトのメニューは、一覧の画面にある</b>（詳細設計 5.4）。集計のタブには出ない。画面ごとに <code>Scaffold</code> を持つので、<code>HomeShell</code> の <code>Scaffold</code> は、下のタブだけを持つ</li>
+    <li>「＋」ボタンは、まだない（A-11 で足す）</li>
   </ul>
 
   <h2>5. 一覧を見て、支出を追加したとき <span class="tag plan">予定</span></h2>
@@ -289,6 +317,8 @@ void main() {                                              <span class="c">// <s
       <tr><td class="k"><code>runApp</code></td><td>Flutter にアプリを始めさせる関数。<code>main()</code> の中で1回だけ呼ぶ</td></tr>
       <tr><td class="k"><code>MaterialApp</code></td><td>アプリの土台。色、タイトル、最初の画面（<code>home</code>）などを決める</td></tr>
       <tr><td class="k"><code>Scaffold</code></td><td>1つの画面の骨組み（上の帯 <code>appBar</code>、中身 <code>body</code>、＋ボタンなど）</td></tr>
+      <tr><td class="k"><code>StatefulWidget</code> / <code>setState</code></td><td>画面の中だけで使う値（選んだタブ、入力中の文字など）を、<code>State</code> に持たせる部品。<code>setState</code> で値を変えると、<code>build()</code> がもう一度動く。<code>ConsumerStatefulWidget</code> は、これに <code>ref</code> が使える版</td></tr>
+      <tr><td class="k"><code>IndexedStack</code></td><td>複数の画面を重ねておいて、<code>index</code> で選んだ1つだけを見せる部品。見えていない画面も、消えずに残る</td></tr>
       <tr><td class="k">状態（state）</td><td>時間とともに変わるデータ。選んだ月、一覧のリスト、入力中の文字など</td></tr>
       <tr><td class="k">Provider</td><td>Riverpod の、データの置き場所</td></tr>
       <tr><td class="k"><code>StreamProvider</code></td><td>「何度も届くデータ」（<code>Stream</code>）を、画面から見られる形にした Provider。<code>authStateProvider</code>（ログイン状態）がこれ</td></tr>
@@ -318,6 +348,7 @@ void main() {                                              <span class="c">// <s
       <tr><td>v0.3</td><td>2026-12-06</td><td>A-04 のコードに合わせて、4章「ログイン状態で、画面が自動で切り替わる」を追加（シーケンス図 <code>flow_auth_switch.puml</code>）。1章を「A-01 時点のコード」と明記。用語集に <code>StreamProvider</code>、<code>AsyncValue</code>、<code>AsyncNotifier</code> を追加。章番号を 1つずつ繰り下げ</td></tr>
       <tr><td>v0.4</td><td>2026-12-07</td><td>4章に「ログで、実際の順番を確かめる」を追加（起動 → ログイン → ログアウトの実際のログ）。コードにログ（<code>debugPrint</code>）を追加したことに合わせた</td></tr>
       <tr><td>v0.5</td><td>2026-12-10</td><td>A-05（本物のログイン画面）に合わせて、4章の図と説明を更新。<code>ConsumerStatefulWidget</code>（入力欄などの「画面の中だけの状態」を持てる部品）の例として、<code>LoginPage</code> を追記。4章に、「ログイン画面の中の動き」のシーケンス図と、図の番号とコードの行番号の対応表、PR #19 のレビューの見どころを追加</td></tr>
+      <tr><td>v0.6</td><td>2026-12-15</td><td>A-06（下のタブ）に合わせて、4章に「ログイン後の画面（<code>HomeShell</code>）の中の動き」（部品の入れ子、タブを押したときの順番、レビューの見どころ）を追加。実際のログを、タブつきの画面とメニューからのログアウトに更新。用語集に <code>StatefulWidget</code> / <code>setState</code>、<code>IndexedStack</code> を追加</td></tr>
     </tbody>
   </table></div>
 </main>

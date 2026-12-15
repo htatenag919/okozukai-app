@@ -89,18 +89,21 @@ Future<void> runFlow(WidgetTester tester, List<String> logs) async {
     '[Riverpod] 変わった: authControllerProvider: AsyncLoading<void>(value: null) → AsyncData<void>(value: null)',
     '[Riverpod] 変わった: authStateProvider: AsyncData<AppUser?>(value: null) → AsyncData<AppUser?>(value: AppUser(sample-user, test@example.com))',
     '[画面] OkozukaiApp の build: authState = AsyncData<AppUser?>(value: AppUser(sample-user, test@example.com))',
-    '[画面] HomeShell の build（ログイン中: test@example.com）',
+    '[画面] HomeShell の build（選んでいるタブ: 一覧）',
+    '[画面] ExpenseListPage の build（仮の一覧画面）',
+    '[画面] SummaryPage の build（仮の集計画面）',
   ]);
 
-  // ⑤ ログアウトのボタンを押す: ログイン画面に戻る
+  // ⑤ 上のメニューから「ログアウト」を選ぶ: ログイン画面に戻る
   logs.clear();
+  await tester.tap(find.byKey(const Key('menuButton')));
+  await tester.pumpAndSettle();
   await tester.tap(find.text('ログアウト'));
-  await tester.pump();
-  await tester.pump();
+  await tester.pumpAndSettle();
   expect(
     logs,
     containsAllInOrder([
-      '[画面] 「ログアウト」ボタンが押された',
+      '[画面] メニューの「ログアウト」が選ばれた',
       '[AuthController] signOut を頼まれた',
       '[認証] signOut を頼まれた',
       '[認証] ログイン状態を流す: null',
