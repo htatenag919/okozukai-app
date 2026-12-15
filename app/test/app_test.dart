@@ -59,11 +59,8 @@ void main() {
       await tester.pump(startup);
       await tester.pump();
 
-      expect(find.text('仮の一覧画面'), findsOneWidget);
-      expect(
-        find.text('ログイン中: ${FakeAuthRepository.sampleEmail}'),
-        findsOneWidget,
-      );
+      expect(find.text('一覧（仮の画面）'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
       expect(find.byKey(loginButtonKey), findsNothing);
     });
   });
@@ -93,13 +90,14 @@ void main() {
       // 通信が終わる → ログイン状態が変わる → 自動でログイン後の画面になる
       await tester.pump(authDelay);
       await tester.pump();
-      expect(find.text('仮の一覧画面'), findsOneWidget);
+      expect(find.text('一覧（仮の画面）'), findsOneWidget);
       expect(auth.currentUser?.email, FakeAuthRepository.sampleEmail);
 
-      // ログアウトのボタンを押す → 自動でログイン画面に戻る
+      // 上のメニューを開いて「ログアウト」を選ぶ → 自動でログイン画面に戻る
+      await tester.tap(find.byKey(const Key('menuButton')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('ログアウト'));
-      await tester.pump();
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.byKey(loginButtonKey), findsOneWidget);
       expect(auth.currentUser, isNull);
     });
