@@ -52,7 +52,7 @@
 <body>
 <main>
   <h1>おこづかい帳アプリ 実装の計画</h1>
-  <p class="meta">v0.5 ／ 2026-12-15 ／ 元になる書類: <code>docs/03_detailed_design/detailed_design.md</code>（v0.3）</p>
+  <p class="meta">v0.6 ／ 2026-12-22 ／ 元になる書類: <code>docs/03_detailed_design/detailed_design.md</code>（v0.3）</p>
   <p class="note">この計画は、ゆきさんの指示（<b>画面 → サーバー・Firebase → 結合</b>の順番、<b>細かい単位の PR</b>）に合わせています。進めながら変えてよい書類です。変えたときは、末尾の変更履歴に1行足します。</p>
 
   <h2>1. 役割分担とルール</h2>
@@ -90,7 +90,7 @@
       <tr><td class="no">A-04</td><td class="br"><code>feature/auth-flow</code></td><td>S-01 起動画面と、ログイン状態で最初の画面を切り替える（<code>app.dart</code>）。ログイン画面と一覧は、仮の画面<br><span style="color:#5b6672">※ あわせて、デバッグ用のログ（<code>debugPrint</code>、<code>[分類] メッセージ</code> の形）を追加した（#16、#17）。出る順番は、<code>code_flow.html</code> の4章</span></td><td><b>起動画面 → 仮のログイン画面</b></td><td>FR-AUTH-05</td><td class="st">完了（#16）</td></tr>
       <tr><td class="no">A-05</td><td class="br"><code>feature/login-page</code></td><td>S-02 ログイン画面（偽物の認証。失敗時のメッセージ表示）と、認証の入力チェック（AuthValidator）＋ テスト</td><td><b>ログインできる</b>（偽物）。仮の一覧に入る</td><td>FR-AUTH-02、03</td><td class="st">完了（#19）</td></tr>
       <tr><td class="no">A-06</td><td class="br"><code>feature/home-shell</code></td><td>下のタブ（一覧 / 集計）、ログアウトのメニュー（一覧画面の右上）。一覧と集計は、仮の画面</td><td>タブが切り替わる。ログアウトできる</td><td>FR-AUTH-04</td><td class="st">完了（#20）</td></tr>
-      <tr><td class="no">A-07</td><td class="br"><code>feature/selected-month</code></td><td>選んだ月の状態（SelectedMonthNotifier。ログアウトで今月に戻る）と、前月/翌月の部品（MonthSelector）＋ テスト。一覧と集計の仮の画面に置く</td><td>前月/翌月のボタンで、月の表示が変わる</td><td>FR-LIST-04、FR-SUM-02</td><td class="st">レビュー待ち</td></tr>
+      <tr><td class="no">A-07</td><td class="br"><code>feature/selected-month</code></td><td>選んだ月の状態（SelectedMonthNotifier。ログアウトで今月に戻る）と、前月/翌月の部品（MonthSelector）＋ テスト。一覧と集計の仮の画面に置く</td><td>前月/翌月のボタンで、月の表示が変わる</td><td>FR-LIST-04、FR-SUM-02</td><td class="st">完了（#21）</td></tr>
       <tr><td class="no">A-08</td><td class="br"><code>feature/expense-list</code></td><td>S-04 一覧画面: 選んだ月の一覧、月の合計、0件の表示、「未送信」の印</td><td><b>サンプルの支出が並ぶ</b>。月を切り替えると変わる</td><td>FR-LIST-01〜04</td><td class="st">未着手</td></tr>
       <tr><td class="no">A-09</td><td class="br"><code>feature/summary-page</code></td><td>S-06 集計画面: 円グラフ、凡例、データなしの表示（偽物の集計）</td><td><b>円グラフが出る</b></td><td>FR-SUM-01、02、03</td><td class="st">未着手</td></tr>
       <tr><td class="no">A-10</td><td class="br"><code>feature/signup-page</code></td><td>S-03 新規登録画面（登録後に画面を閉じる処理を含む）</td><td>新規登録できる</td><td>FR-AUTH-01</td><td class="st">未着手</td></tr>
@@ -188,6 +188,7 @@
       <tr><td>v0.3</td><td>2026-12-10</td><td>進み具合を更新。A-03（3つの PR に分けた: #13、#14、#15）と A-04（#16）を完了にした。A-04 でデバッグ用ログも追加したことを記載</td></tr>
       <tr><td>v0.4</td><td>2026-12-15</td><td>進み具合を更新。A-05（#19）を完了、A-06 をレビュー待ちにした。A-06 の説明に、ログアウトのメニューの場所（一覧画面の右上）を追記</td></tr>
       <tr><td>v0.5</td><td>2026-12-15</td><td>進み具合を更新。A-06（#20）を完了、A-07 をレビュー待ちにした。A-07 に、ログアウトで月を今月に戻す仕組みを含めたことを追記</td></tr>
+      <tr><td>v0.6</td><td>2026-12-22</td><td>進み具合を更新。A-07（#21）を完了にした</td></tr>
     </tbody>
   </table></div>
 </main>
