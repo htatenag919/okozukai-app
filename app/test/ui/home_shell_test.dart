@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:okozukai_app/data/fake/fake_auth_repository.dart';
+import 'package:okozukai_app/data/fake/fake_expense_repository.dart';
 import 'package:okozukai_app/models/year_month.dart';
 import 'package:okozukai_app/state/repository_providers.dart';
 import 'package:okozukai_app/ui/home_shell.dart';
 import 'package:okozukai_app/ui/widgets/month_selector.dart';
 
-const listPageText = '一覧（仮の画面）';
+const listPageKey = Key('monthTotal'); // 一覧画面にある「月の合計」
 const summaryPageText = '集計（仮の画面）';
 const menuButtonKey = Key('menuButton');
 
@@ -22,7 +23,10 @@ Future<FakeAuthRepository> pumpHomeShell(WidgetTester tester) async {
   );
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [authRepositoryProvider.overrideWithValue(auth)],
+      overrides: [
+        authRepositoryProvider.overrideWithValue(auth),
+        expenseRepositoryProvider.overrideWithValue(FakeExpenseRepository()),
+      ],
       child: const MaterialApp(home: HomeShell()),
     ),
   );
@@ -51,7 +55,7 @@ void main() {
       expect(find.text('一覧'), findsOneWidget);
       expect(find.text('集計'), findsOneWidget);
       expect(selectedTabIndex(tester), 0);
-      expect(find.text(listPageText), findsOneWidget);
+      expect(find.byKey(listPageKey), findsOneWidget);
       expect(find.text(summaryPageText), findsNothing);
     });
 
@@ -62,12 +66,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(selectedTabIndex(tester), 1);
       expect(find.text(summaryPageText), findsOneWidget);
-      expect(find.text(listPageText), findsNothing);
+      expect(find.byKey(listPageKey), findsNothing);
 
       await tester.tap(find.text('一覧'));
       await tester.pump(const Duration(milliseconds: 500));
       expect(selectedTabIndex(tester), 0);
-      expect(find.text(listPageText), findsOneWidget);
+      expect(find.byKey(listPageKey), findsOneWidget);
       expect(find.text(summaryPageText), findsNothing);
     });
   });

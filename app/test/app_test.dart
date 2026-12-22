@@ -3,19 +3,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:okozukai_app/app.dart';
 import 'package:okozukai_app/data/fake/fake_auth_repository.dart';
+import 'package:okozukai_app/data/fake/fake_expense_repository.dart';
 import 'package:okozukai_app/state/repository_providers.dart';
 
 /// 偽物の認証を差し込んで、アプリを起動する（`main.dart` と同じ使い方）。
 Future<void> pumpApp(WidgetTester tester, FakeAuthRepository auth) {
   return tester.pumpWidget(
     ProviderScope(
-      overrides: [authRepositoryProvider.overrideWithValue(auth)],
+      overrides: [
+        authRepositoryProvider.overrideWithValue(auth),
+        expenseRepositoryProvider.overrideWithValue(FakeExpenseRepository()),
+      ],
       child: const OkozukaiApp(),
     ),
   );
 }
 
 const loginButtonKey = Key('loginButton'); // ログイン画面の「ログイン」ボタン
+const listPageKey = Key('monthTotal'); // 一覧画面にある「月の合計」
 const startup = Duration(milliseconds: 100);
 const authDelay = Duration(milliseconds: 100);
 
@@ -59,7 +64,7 @@ void main() {
       await tester.pump(startup);
       await tester.pump();
 
-      expect(find.text('一覧（仮の画面）'), findsOneWidget);
+      expect(find.byKey(listPageKey), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
       expect(find.byKey(loginButtonKey), findsNothing);
     });
@@ -90,7 +95,7 @@ void main() {
       // 通信が終わる → ログイン状態が変わる → 自動でログイン後の画面になる
       await tester.pump(authDelay);
       await tester.pump();
-      expect(find.text('一覧（仮の画面）'), findsOneWidget);
+      expect(find.byKey(listPageKey), findsOneWidget);
       expect(auth.currentUser?.email, FakeAuthRepository.sampleEmail);
 
       // 上のメニューを開いて「ログアウト」を選ぶ → 自動でログイン画面に戻る
