@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:okozukai_app/data/fake/fake_auth_repository.dart';
+import 'package:okozukai_app/models/year_month.dart';
 import 'package:okozukai_app/state/repository_providers.dart';
 import 'package:okozukai_app/ui/home_shell.dart';
+import 'package:okozukai_app/ui/widgets/month_selector.dart';
 
 const listPageText = '一覧（仮の画面）';
 const summaryPageText = '集計（仮の画面）';
@@ -27,6 +29,15 @@ Future<FakeAuthRepository> pumpHomeShell(WidgetTester tester) async {
   // 偽物の認証が、作った直後に動かしているタイマーを、終わらせておく。
   await tester.pump(const Duration(milliseconds: 1));
   return auth;
+}
+
+/// 画面に見えている「2026年12月」の文字（見えていない画面の分は、数えない）。
+String shownMonth(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const Key('monthLabel'))).data!;
+
+Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
+  await tester.tap(finder);
+  await tester.pump(const Duration(milliseconds: 500));
 }
 
 int selectedTabIndex(WidgetTester tester) =>
@@ -91,6 +102,40 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(auth.currentUser, isNull);
+    });
+  });
+  group('月の切り替え（FR-LIST-04、FR-SUM-02）', () {
+    final now = YearMonth.now();
+
+    testWidgets('一覧の画面に、今月が出る。前の月・次の月で、表示が変わる', (tester) async {
+      await pumpHomeShell(tester);
+      expect(shownMonth(tester), MonthSelector.labelOf(now));
+
+      await tapAndSettle(tester, find.byKey(const Key('previousMonthButton')));
+      expect(shownMonth(tester), MonthSelector.labelOf(now.previous()));
+
+      await tapAndSettle(tester, find.byKey(const Key('nextMonthButton')));
+      await tapAndSettle(tester, find.byKey(const Key('nextMonthButton')));
+      expect(shownMonth(tester), MonthSelector.labelOf(now.next()));
+    });
+
+    testWidgets('一覧で変えた月は、集計の画面でも、同じ月になる', (tester) async {
+      await pumpHomeShell(tester);
+
+      await tapAndSettle(tester, find.byKey(const Key('previousMonthButton')));
+      await tapAndSettle(tester, find.text('集計'));
+
+      expect(shownMonth(tester), MonthSelector.labelOf(now.previous()));
+    });
+
+    testWidgets('集計で変えた月は、一覧に戻っても、同じ月になる', (tester) async {
+      await pumpHomeShell(tester);
+
+      await tapAndSettle(tester, find.text('集計'));
+      await tapAndSettle(tester, find.byKey(const Key('nextMonthButton')));
+      await tapAndSettle(tester, find.text('一覧'));
+
+      expect(shownMonth(tester), MonthSelector.labelOf(now.next()));
     });
   });
 }
