@@ -30,8 +30,16 @@ final expenseListProvider = StreamProvider<List<Expense>>((ref) {
 ///
 /// 0件のとき、読み込み中、エラーのときは 0。
 ///
+/// 注意: 月を切り替えた直後の読み込み中も、`.value` には前の月の一覧が残っている
+/// （Riverpod の決まり）。そのまま足すと、新しい月の見出しの下に、前の月の合計が出る。
+/// そのため、読み込み中（`isLoading`）は、`.value` を見ずに 0 にする。
+///
 /// 対応する要件: FR-LIST-02、FR-LIST-03（0件のとき合計は 0円）
 final monthTotalProvider = Provider<int>((ref) {
-  final expenses = ref.watch(expenseListProvider).value ?? const <Expense>[];
+  final list = ref.watch(expenseListProvider);
+  if (list.isLoading) {
+    return 0;
+  }
+  final expenses = list.value ?? const <Expense>[];
   return expenses.fold(0, (sum, expense) => sum + expense.amount);
 }, name: 'monthTotalProvider');

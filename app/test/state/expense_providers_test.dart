@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:okozukai_app/data/expense_repository.dart';
 import 'package:okozukai_app/data/fake/fake_expense_repository.dart';
 import 'package:okozukai_app/models/app_user.dart';
 import 'package:okozukai_app/models/category.dart';
@@ -121,4 +124,85 @@ void main() {
       expect(container.read(monthTotalProvider), 0);
     });
   });
+
+  // ここからは、偽物の支出の置き場所を、動きを細かく決められるもの（_RecordingRepository）に
+  // 入れ替えて確かめる。
+  ProviderContainer containerWith({
+    required AppUser? user,
+    required _RecordingRepository repository,
+  }) {
+    final container = ProviderContainer(
+      overrides: [
+        authStateProvider.overrideWith((ref) => Stream.value(user)),
+        expenseRepositoryProvider.overrideWithValue(repository),
+        selectedMonthProvider.overrideWith(_December2026.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(authStateProvider, (_, _) {});
+    container.listen(expenseListProvider, (_, _) {});
+    return container;
+  }
+
+  group('月を切り替えた直後（FR-LIST-02、FR-LIST-04）', () {
+    test('新しい月の一覧が届くまでは、前の月の合計を出さずに 0 にする', () async {
+      final slow = _RecordingRepository(
+        delegate: repository,
+        neverArrives: const YearMonth(2026, 11), // 11月の一覧は、届かないまま
+      );
+      final container = containerWith(user: _user, repository: slow);
+      await pumpEventQueue();
+      expect(container.read(monthTotalProvider), 1000 + 2500 + 300); // 12月
+
+      container.read(selectedMonthProvider.notifier).previous(); // 11月へ
+      await pumpEventQueue();
+
+      expect(container.read(expenseListProvider).isLoading, isTrue);
+      expect(container.read(monthTotalProvider), 0); // 12月の合計が残らない
+    });
+  });
+
+  group('ログアウト中（詳細設計 5.8、FR-AUTH-04）', () {
+    test('一覧は空で、支出の置き場所（Firestore）を読まない', () async {
+      final recording = _RecordingRepository(delegate: repository);
+      final container = containerWith(user: null, repository: recording);
+      await pumpEventQueue();
+
+      expect(container.read(expenseListProvider).requireValue, isEmpty);
+      expect(container.read(monthTotalProvider), 0);
+      expect(recording.watchedMonths, isEmpty);
+    });
+  });
+}
+
+/// 支出の置き場所の偽物を包んで、動きを記録・変更する。
+///
+/// - [watchedMonths]: `watchMonth` が呼ばれた月（呼ばれていないことを確かめるため）
+/// - [neverArrives]: この月の一覧は、いつまでも届かない（通信が遅いときの再現）
+class _RecordingRepository implements ExpenseRepository {
+  _RecordingRepository({required this.delegate, this.neverArrives});
+
+  final ExpenseRepository delegate;
+  final YearMonth? neverArrives;
+  final List<YearMonth> watchedMonths = [];
+
+  @override
+  Stream<List<Expense>> watchMonth(String uid, YearMonth month) {
+    watchedMonths.add(month);
+    if (month == neverArrives) {
+      // 何も流さない Stream（届かないまま、読み込み中が続く）。
+      return StreamController<List<Expense>>().stream;
+    }
+    return delegate.watchMonth(uid, month);
+  }
+
+  @override
+  Future<void> add(String uid, Expense expense) => delegate.add(uid, expense);
+
+  @override
+  Future<void> update(String uid, Expense expense) =>
+      delegate.update(uid, expense);
+
+  @override
+  Future<void> delete(String uid, String id) => delegate.delete(uid, id);
 }
