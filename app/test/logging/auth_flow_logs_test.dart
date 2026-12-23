@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:okozukai_app/app.dart';
 import 'package:okozukai_app/data/fake/fake_auth_repository.dart';
 import 'package:okozukai_app/data/fake/fake_expense_repository.dart';
+import 'package:okozukai_app/data/fake/fake_summary_api_client.dart';
 import 'package:okozukai_app/logging/provider_logger.dart';
 import 'package:okozukai_app/models/year_month.dart';
 import 'package:okozukai_app/state/repository_providers.dart';
@@ -34,12 +35,16 @@ Future<void> runFlow(WidgetTester tester, List<String> logs) async {
     startupDelay: const Duration(milliseconds: 800),
     delay: const Duration(milliseconds: 500),
   );
+  final expenses = FakeExpenseRepository();
   await tester.pumpWidget(
     ProviderScope(
       observers: const [LogProviderObserver()],
       overrides: [
         authRepositoryProvider.overrideWithValue(auth),
-        expenseRepositoryProvider.overrideWithValue(FakeExpenseRepository()),
+        expenseRepositoryProvider.overrideWithValue(expenses),
+        summaryApiClientProvider.overrideWithValue(
+          FakeSummaryApiClient(auth: auth, expenses: expenses),
+        ),
       ],
       child: const OkozukaiApp(),
     ),
@@ -107,7 +112,12 @@ Future<void> runFlow(WidgetTester tester, List<String> logs) async {
     '[Riverpod] 作られた: expenseListProvider = AsyncLoading<List<Expense>>()',
     '[Riverpod] 作られた: monthTotalProvider = 0',
     '[画面] ExpenseListPage の build（選んだ月: $thisMonth、合計: 0円）',
-    '[画面] SummaryPage の build（仮の集計画面、選んだ月: $thisMonth）',
+    // 集計の画面も、IndexedStack で同時に作られる。集計の棚（summaryProvider）が作られ、
+    // 偽物の集計 API に、その月の集計を頼む（届くのは、このあと）
+    '[Riverpod] 作られた: summaryApiClientProvider = Instance of \'FakeSummaryApiClient\'',
+    '[集計] fetchSummary を頼まれた: $thisMonth',
+    '[Riverpod] 作られた: summaryProvider = AsyncLoading<Summary>()',
+    '[画面] SummaryPage の build（選んだ月: $thisMonth、集計: 読み込み中）',
     // 一覧が届く（いまは空）。合計の棚は作り直しになり、一覧の画面の build がもう一度動く
     '[Riverpod] 捨てられた: monthTotalProvider',
     '[Riverpod] 変わった: expenseListProvider: AsyncLoading<List<Expense>>() → AsyncData<List<Expense>>(value: [])',

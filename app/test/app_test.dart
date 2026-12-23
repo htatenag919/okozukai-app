@@ -4,15 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:okozukai_app/app.dart';
 import 'package:okozukai_app/data/fake/fake_auth_repository.dart';
 import 'package:okozukai_app/data/fake/fake_expense_repository.dart';
+import 'package:okozukai_app/data/fake/fake_summary_api_client.dart';
 import 'package:okozukai_app/state/repository_providers.dart';
 
 /// 偽物の認証を差し込んで、アプリを起動する（`main.dart` と同じ使い方）。
 Future<void> pumpApp(WidgetTester tester, FakeAuthRepository auth) {
+  final expenses = FakeExpenseRepository();
   return tester.pumpWidget(
     ProviderScope(
       overrides: [
         authRepositoryProvider.overrideWithValue(auth),
-        expenseRepositoryProvider.overrideWithValue(FakeExpenseRepository()),
+        expenseRepositoryProvider.overrideWithValue(expenses),
+        summaryApiClientProvider.overrideWithValue(
+          FakeSummaryApiClient(auth: auth, expenses: expenses),
+        ),
       ],
       child: const OkozukaiApp(),
     ),
@@ -67,6 +72,9 @@ void main() {
       expect(find.byKey(listPageKey), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
       expect(find.byKey(loginButtonKey), findsNothing);
+
+      // 後片付け: 集計画面が頼んだ集計（偽物の待ち時間 0 秒のタイマー）を、最後まで終わらせる
+      await tester.pump(const Duration(milliseconds: 1));
     });
   });
 

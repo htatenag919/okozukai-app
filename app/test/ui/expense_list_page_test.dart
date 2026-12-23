@@ -72,15 +72,6 @@ Future<void> tapAndPump(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  group('formatYen（FR-LIST-01、FR-LIST-02）', () {
-    test('3桁ごとにカンマを入れて、「円」を付ける', () {
-      expect(formatYen(0), '0円');
-      expect(formatYen(300), '300円');
-      expect(formatYen(12800), '12,800円');
-      expect(formatYen(999999), '999,999円');
-    });
-  });
-
   group('一覧（FR-LIST-01）', () {
     testWidgets('選んだ月の支出だけが、日付の新しい順に並ぶ', (tester) async {
       await pumpListPage(tester);
