@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:okozukai_app/app.dart';
 import 'package:okozukai_app/data/fake/fake_auth_repository.dart';
+import 'package:okozukai_app/data/fake/fake_expense_repository.dart';
 import 'package:okozukai_app/logging/provider_logger.dart';
 import 'package:okozukai_app/models/year_month.dart';
 import 'package:okozukai_app/state/repository_providers.dart';
@@ -36,7 +37,10 @@ Future<void> runFlow(WidgetTester tester, List<String> logs) async {
   await tester.pumpWidget(
     ProviderScope(
       observers: const [LogProviderObserver()],
-      overrides: [authRepositoryProvider.overrideWithValue(auth)],
+      overrides: [
+        authRepositoryProvider.overrideWithValue(auth),
+        expenseRepositoryProvider.overrideWithValue(FakeExpenseRepository()),
+      ],
       child: const OkozukaiApp(),
     ),
   );
@@ -94,8 +98,21 @@ Future<void> runFlow(WidgetTester tester, List<String> logs) async {
     '[画面] HomeShell の build（選んでいるタブ: 一覧）',
     // 一覧の画面が、「選んだ月」の棚を、初めて読む（今月で作られる）
     '[Riverpod] 作られた: selectedMonthProvider = $thisMonth',
-    '[画面] ExpenseListPage の build（仮の一覧画面、選んだ月: $thisMonth）',
+    // 続けて、支出の一覧の棚（expenseListProvider）を読む。まず「読み込み中」で作られ、
+    // 偽物の支出の置き場所（expenseRepositoryProvider）から、その月の一覧を聞き始める。
+    // 合計の棚（monthTotalProvider）は、読み込み中の間は 0 円
+    '[Riverpod] 作られた: expenseRepositoryProvider = Instance of \'FakeExpenseRepository\'',
+    '[支出] 一覧の受け取りが始まった: uid=sample-user $thisMonth',
+    '[支出] 一覧を流す（最初）: $thisMonth 0件',
+    '[Riverpod] 作られた: expenseListProvider = AsyncLoading<List<Expense>>()',
+    '[Riverpod] 作られた: monthTotalProvider = 0',
+    '[画面] ExpenseListPage の build（選んだ月: $thisMonth、合計: 0円）',
     '[画面] SummaryPage の build（仮の集計画面、選んだ月: $thisMonth）',
+    // 一覧が届く（いまは空）。合計の棚は作り直しになり、一覧の画面の build がもう一度動く
+    '[Riverpod] 捨てられた: monthTotalProvider',
+    '[Riverpod] 変わった: expenseListProvider: AsyncLoading<List<Expense>>() → AsyncData<List<Expense>>(value: [])',
+    '[Riverpod] 捨てられた: monthTotalProvider',
+    '[画面] ExpenseListPage の build（選んだ月: $thisMonth、合計: 0円）',
   ]);
 
   // ⑤ 上のメニューから「ログアウト」を選ぶ: ログイン画面に戻る
