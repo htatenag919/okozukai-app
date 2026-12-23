@@ -3,18 +3,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:okozukai_app/data/fake/fake_auth_repository.dart';
 import 'package:okozukai_app/data/fake/fake_expense_repository.dart';
+import 'package:okozukai_app/data/fake/fake_summary_api_client.dart';
+import 'package:okozukai_app/models/category.dart';
+import 'package:okozukai_app/models/expense.dart';
 import 'package:okozukai_app/models/year_month.dart';
 import 'package:okozukai_app/state/repository_providers.dart';
 import 'package:okozukai_app/ui/home_shell.dart';
 import 'package:okozukai_app/ui/widgets/month_selector.dart';
 
 const listPageKey = Key('monthTotal'); // 一覧画面にある「月の合計」
-const summaryPageText = '集計（仮の画面）';
+const summaryPageText = 'データがありません'; // 支出がないときの集計画面
 const menuButtonKey = Key('menuButton');
 
 /// ログイン済みの状態で、ログイン後の画面（HomeShell）だけを表示する。
-Future<FakeAuthRepository> pumpHomeShell(WidgetTester tester) async {
+/// 支出の置き場所（[expenses]）は、最初は空。
+Future<FakeAuthRepository> pumpHomeShell(
+  WidgetTester tester, {
+  FakeExpenseRepository? expenses,
+}) async {
   final auth = FakeAuthRepository();
+  final expenseRepository = expenses ?? FakeExpenseRepository();
   await tester.runAsync(
     () => auth.signIn(
       FakeAuthRepository.sampleEmail,
@@ -25,7 +33,10 @@ Future<FakeAuthRepository> pumpHomeShell(WidgetTester tester) async {
     ProviderScope(
       overrides: [
         authRepositoryProvider.overrideWithValue(auth),
-        expenseRepositoryProvider.overrideWithValue(FakeExpenseRepository()),
+        expenseRepositoryProvider.overrideWithValue(expenseRepository),
+        summaryApiClientProvider.overrideWithValue(
+          FakeSummaryApiClient(auth: auth, expenses: expenseRepository),
+        ),
       ],
       child: const MaterialApp(home: HomeShell()),
     ),
@@ -140,6 +151,32 @@ void main() {
       await tapAndSettle(tester, find.text('一覧'));
 
       expect(shownMonth(tester), MonthSelector.labelOf(now.next()));
+    });
+  });
+
+  group('集計タブを選ぶたびに、集計を取り直す（FR-SUM-04、詳細設計 5.6）', () {
+    testWidgets('一覧にいる間にサーバーに届いた支出が、集計タブを選ぶと反映される', (tester) async {
+      final expenses = FakeExpenseRepository();
+      await pumpHomeShell(tester, expenses: expenses);
+      // ログインしたとき、集計画面も作られて、集計を取っている（まだ 0 円）。
+      await tester.tap(find.text('集計'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text(summaryPageText), findsOneWidget);
+      await tester.tap(find.text('一覧'));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // 一覧のタブにいる間に、支出がサーバーに届く。
+      expenses.seed(FakeAuthRepository.sampleUid, [
+        Expense(amount: 1500, category: Category.food, date: DateTime.now()),
+      ]);
+      await tester.tap(find.text('集計'));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text(summaryPageText), findsNothing);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('summaryTotal'))).data,
+        '合計 1,500円',
+      );
     });
   });
 }

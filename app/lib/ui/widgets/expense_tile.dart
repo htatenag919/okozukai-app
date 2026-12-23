@@ -2,11 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/expense.dart';
-
-/// 金額を、画面に出す形にする。例: `12800` → `12,800円`。
-///
-/// 対応する要件: FR-LIST-01、FR-LIST-02
-String formatYen(int amount) => '${NumberFormat('#,###').format(amount)}円';
+import '../formatters.dart';
 
 /// 一覧の1行（支出1件）。
 ///

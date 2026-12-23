@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../state/auth_providers.dart';
 import '../state/expense_providers.dart';
 import '../state/selected_month_provider.dart';
+import 'formatters.dart';
 import 'widgets/expense_tile.dart';
 import 'widgets/month_selector.dart';
 
